@@ -1,21 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (c) 2016-2017, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
  */
 
 #ifndef __DRIVERS_CLK_QCOM_VDD_LEVEL_COBALT_H
 #define __DRIVERS_CLK_QCOM_VDD_LEVEL_COBALT_H
 
 #include <linux/regulator/consumer.h>
-#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
 
 #define VDD_CX_FMAX_MAP1(l1, f1) \
 	.vdd_class = &vdd_cx,			\
@@ -141,7 +133,7 @@ enum vdd_gx_levels {
 
 /* Need to use the correct VI/VL mappings */
 static int vdd_corner[] = {
-	RPMH_REGULATOR_LEVEL_OFF,		/* VDD_CX_NONE */
+	0,					/* VDD_CX_NONE */
 	RPMH_REGULATOR_LEVEL_MIN_SVS,		/* VDD_CX_MIN */
 	RPMH_REGULATOR_LEVEL_LOW_SVS,		/* VDD_CX_LOWER */
 	RPMH_REGULATOR_LEVEL_SVS,		/* VDD_CX_LOW */

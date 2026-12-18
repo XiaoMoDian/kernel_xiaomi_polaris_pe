@@ -1,41 +1,8 @@
-/* Copyright (c) 2013-2018, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
+/* SPDX-License-Identifier: GPL-2.0-only */
+/*
+ * Copyright (c) 2013-2019, The Linux Foundation. All rights reserved.
  */
 
-#define trace_adreno_cmdbatch_fault(...) {}
-#define trace_adreno_cmdbatch_queued(...) {}
-#define trace_adreno_cmdbatch_recovery(...) {}
-#define trace_adreno_cmdbatch_retired(...) {}
-#define trace_adreno_cmdbatch_submitted(...) {}
-#define trace_adreno_cmdbatch_sync(...) {}
-#define trace_adreno_drawctxt_invalidate(...) {}
-#define trace_adreno_drawctxt_sleep(...) {}
-#define trace_adreno_drawctxt_switch(...) {}
-#define trace_adreno_drawctxt_wait_done(...) {}
-#define trace_adreno_drawctxt_wait_start(...) {}
-#define trace_adreno_drawctxt_wake(...) {}
-#define trace_adreno_gpu_fault(...) {}
-#define trace_adreno_hw_preempt_comp_to_clear(...) {}
-#define trace_adreno_hw_preempt_token_submit(...) {}
-#define trace_adreno_ifpc_count(...) {}
-#define trace_adreno_preempt_done(...) {}
-#define trace_adreno_preempt_trigger(...) {}
-#define trace_adreno_sp_tp(...) {}
-#define trace_dispatch_queue_context(...) {}
-#define trace_kgsl_a3xx_irq_status(...) {}
-#define trace_kgsl_a4xx_irq_status(...) {}
-#define trace_kgsl_a5xx_irq_status(...) {}
-
-#if 0
 #if !defined(_ADRENO_TRACE_H) || defined(TRACE_HEADER_MULTI_READ)
 #define _ADRENO_TRACE_H
 
@@ -48,7 +15,6 @@
 
 #include <linux/tracepoint.h>
 #include "adreno_a3xx.h"
-#include "adreno_a4xx.h"
 #include "adreno_a5xx.h"
 
 TRACE_EVENT(adreno_cmdbatch_queued,
@@ -74,6 +40,51 @@ TRACE_EVENT(adreno_cmdbatch_queued,
 			__entry->timestamp, __entry->queued,
 			__entry->flags ? __print_flags(__entry->flags, "|",
 						KGSL_DRAWOBJ_FLAGS) : "none"
+	)
+);
+
+TRACE_EVENT(adreno_cmdbatch_submitted,
+	TP_PROTO(struct kgsl_drawobj *drawobj, int inflight, uint64_t ticks,
+		unsigned long secs, unsigned long usecs,
+		struct adreno_ringbuffer *rb, unsigned int rptr),
+	TP_ARGS(drawobj, inflight, ticks, secs, usecs, rb, rptr),
+	TP_STRUCT__entry(
+		__field(unsigned int, id)
+		__field(unsigned int, timestamp)
+		__field(int, inflight)
+		__field(unsigned int, flags)
+		__field(uint64_t, ticks)
+		__field(unsigned long, secs)
+		__field(unsigned long, usecs)
+		__field(int, prio)
+		__field(int, rb_id)
+		__field(unsigned int, rptr)
+		__field(unsigned int, wptr)
+		__field(int, q_inflight)
+	),
+	TP_fast_assign(
+		__entry->id = drawobj->context->id;
+		__entry->timestamp = drawobj->timestamp;
+		__entry->inflight = inflight;
+		__entry->flags = drawobj->flags;
+		__entry->ticks = ticks;
+		__entry->secs = secs;
+		__entry->usecs = usecs;
+		__entry->prio = drawobj->context->priority;
+		__entry->rb_id = rb->id;
+		__entry->rptr = rptr;
+		__entry->wptr = rb->wptr;
+		__entry->q_inflight = rb->dispatch_q.inflight;
+	),
+	TP_printk(
+		"ctx=%u ctx_prio=%d ts=%u inflight=%d flags=%s ticks=%lld time=%lu.%0lu rb_id=%d r/w=%x/%x, q_inflight=%d",
+			__entry->id, __entry->prio, __entry->timestamp,
+			__entry->inflight,
+			__entry->flags ? __print_flags(__entry->flags, "|",
+				KGSL_DRAWOBJ_FLAGS) : "none",
+			__entry->ticks, __entry->secs, __entry->usecs,
+			__entry->rb_id, __entry->rptr, __entry->wptr,
+			__entry->q_inflight
 	)
 );
 
@@ -345,7 +356,7 @@ TRACE_EVENT(adreno_sp_tp,
 	),
 
 	TP_printk(
-		"func=%pf", (void *) __entry->ip
+		"func=%pS", (void *) __entry->ip
 	)
 );
 
@@ -373,33 +384,6 @@ TRACE_EVENT(kgsl_a3xx_irq_status,
 		__get_str(device_name),
 		__entry->status ? __print_flags(__entry->status, "|",
 			A3XX_IRQ_FLAGS) : "None"
-	)
-);
-
-/*
- * Tracepoint for a4xx irq. Includes status info
- */
-TRACE_EVENT(kgsl_a4xx_irq_status,
-
-	TP_PROTO(struct adreno_device *adreno_dev, unsigned int status),
-
-	TP_ARGS(adreno_dev, status),
-
-	TP_STRUCT__entry(
-		__string(device_name, adreno_dev->dev.name)
-		__field(unsigned int, status)
-	),
-
-	TP_fast_assign(
-		__assign_str(device_name, adreno_dev->dev.name);
-		__entry->status = status;
-	),
-
-	TP_printk(
-		"d_name=%s status=%s",
-		__get_str(device_name),
-		__entry->status ? __print_flags(__entry->status, "|",
-			A4XX_IRQ_FLAGS) : "None"
 	)
 );
 
@@ -557,17 +541,17 @@ TRACE_EVENT(adreno_preempt_trigger,
 		unsigned int cntl),
 	TP_ARGS(cur, next, cntl),
 	TP_STRUCT__entry(
-		__field(struct adreno_ringbuffer *, cur)
-		__field(struct adreno_ringbuffer *, next)
+		__field(unsigned int, cur)
+		__field(unsigned int, next)
 		__field(unsigned int, cntl)
 	),
 	TP_fast_assign(
-		__entry->cur = cur;
-		__entry->next = next;
+		__entry->cur = cur->id;
+		__entry->next = next->id;
 		__entry->cntl = cntl;
 	),
 	TP_printk("trigger from id=%d to id=%d cntl=%x",
-		__entry->cur->id, __entry->next->id, __entry->cntl
+		__entry->cur, __entry->next, __entry->cntl
 	)
 );
 
@@ -576,17 +560,17 @@ TRACE_EVENT(adreno_preempt_done,
 		unsigned int level),
 	TP_ARGS(cur, next, level),
 	TP_STRUCT__entry(
-		__field(struct adreno_ringbuffer *, cur)
-		__field(struct adreno_ringbuffer *, next)
+		__field(unsigned int, cur)
+		__field(unsigned int, next)
 		__field(unsigned int, level)
 	),
 	TP_fast_assign(
-		__entry->cur = cur;
-		__entry->next = next;
+		__entry->cur = cur->id;
+		__entry->next = next->id;
 		__entry->level = level;
 	),
 	TP_printk("done switch to id=%d from id=%d level=%x",
-		__entry->next->id, __entry->cur->id, __entry->level
+		__entry->next, __entry->cur, __entry->level
 	)
 );
 
@@ -606,4 +590,3 @@ TRACE_EVENT(adreno_ifpc_count,
 
 /* This part must be outside protection */
 #include <trace/define_trace.h>
-#endif

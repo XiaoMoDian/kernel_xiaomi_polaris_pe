@@ -1,27 +1,9 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  *  of-thermal.c - Generic Thermal Management device tree support.
  *
  *  Copyright (C) 2013 Texas Instruments
  *  Copyright (C) 2013 Eduardo Valentin <eduardo.valentin@ti.com>
- *  Copyright (C) 2018 XiaoMi, Inc.
- *
- *
- *  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; version 2 of the License.
- *
- *  This program is distributed in the hope that it will be useful, but
- *  WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- *  General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License along
- *  with this program; if not, write to the Free Software Foundation, Inc.,
- *  59 Temple Place, Suite 330, Boston, MA 02111-1307 USA.
- *
- * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  */
 #include <linux/thermal.h>
 #include <linux/slab.h>
@@ -31,7 +13,6 @@
 #include <linux/err.h>
 #include <linux/export.h>
 #include <linux/string.h>
-#include <linux/thermal.h>
 #include <linux/list.h>
 
 #define CREATE_TRACE_POINTS
@@ -40,6 +21,7 @@
 #include "thermal_core.h"
 
 /***   Private data structures to represent thermal device tree data ***/
+
 /**
  * struct __thermal_bind_param - a match between trip and cooling device
  * @cooling_device: a pointer to identify the referred cooling device
@@ -141,7 +123,9 @@ struct virtual_sensor {
 	int                        avg_denominator;
 };
 
-struct thermal_message *tm = NULL;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+struct thermal_message *tm;
+#endif
 
 static int of_thermal_aggregate_trip_types(struct thermal_zone_device *tz,
 		unsigned int trip_type_mask, int *low, int *high);
@@ -220,17 +204,18 @@ static int of_thermal_set_trips(struct thermal_zone_device *tz,
 		return -EINVAL;
 
 	mutex_lock(&data->senps->lock);
+	if (data->mode == THERMAL_DEVICE_DISABLED)
+		goto set_trips_exit;
 	of_thermal_aggregate_trip_types(tz, GENMASK(THERMAL_TRIP_CRITICAL, 0),
 					&low, &high);
 	data->senps->trip_low = low;
 	data->senps->trip_high = high;
 	ret = data->senps->ops->set_trips(data->senps->sensor_data,
 					  low, high);
-
+set_trips_exit:
 	mutex_unlock(&data->senps->lock);
 	return ret;
 }
-
 /**
  * of_thermal_get_ntrips - function to export number of available trip
  *			   points.
@@ -524,6 +509,26 @@ static bool of_thermal_is_wakeable(struct thermal_zone_device *tz)
 	return data->is_wakeable;
 }
 
+static int of_thermal_set_polling_delay(struct thermal_zone_device *tz,
+				    int delay)
+{
+	struct __thermal_zone *data = tz->devdata;
+
+	data->polling_delay = delay;
+
+	return 0;
+}
+
+static int of_thermal_set_passive_delay(struct thermal_zone_device *tz,
+				    int delay)
+{
+	struct __thermal_zone *data = tz->devdata;
+
+	data->passive_delay = delay;
+
+	return 0;
+}
+
 static int of_thermal_aggregate_trip_types(struct thermal_zone_device *tz,
 		unsigned int trip_type_mask, int *low, int *high)
 {
@@ -570,6 +575,46 @@ static int of_thermal_aggregate_trip_types(struct thermal_zone_device *tz,
 	return 0;
 }
 
+static bool of_thermal_is_trips_triggered(struct thermal_zone_device *tz,
+		int temp)
+{
+	int tt, th, trip, last_temp;
+	struct __thermal_zone *data = tz->devdata;
+	bool triggered = false;
+
+	mutex_lock(&tz->lock);
+	last_temp = tz->temperature;
+	for (trip = 0; trip < data->ntrips; trip++) {
+
+		if (!tz->tzp->tracks_low) {
+			tt = data->trips[trip].temperature;
+			if (temp >= tt && last_temp < tt) {
+				triggered = true;
+				break;
+			}
+			th = tt - data->trips[trip].hysteresis;
+			if (temp <= th && last_temp > th) {
+				triggered = true;
+				break;
+			}
+		} else {
+			tt = data->trips[trip].temperature;
+			if (temp <= tt && last_temp > tt) {
+				triggered = true;
+				break;
+			}
+			th = tt + data->trips[trip].hysteresis;
+			if (temp >= th && last_temp < th) {
+				triggered = true;
+				break;
+			}
+		}
+	}
+	mutex_unlock(&tz->lock);
+
+	return triggered;
+}
+
 /*
  * of_thermal_aggregate_trip - aggregate trip temperatures across sibling
  *				thermal zones.
@@ -596,6 +641,7 @@ static void handle_thermal_trip(struct thermal_zone_device *tz,
 	struct thermal_zone_device *zone;
 	struct __thermal_zone *data = tz->devdata;
 	struct list_head *head;
+	bool notify = false;
 
 	head = &data->senps->first_tz;
 	list_for_each_entry(data, head, list) {
@@ -606,10 +652,21 @@ static void handle_thermal_trip(struct thermal_zone_device *tz,
 			thermal_zone_device_update(zone,
 				THERMAL_EVENT_UNSPECIFIED);
 		} else {
+			if (!of_thermal_is_trips_triggered(zone, trip_temp))
+				continue;
+			notify = true;
 			thermal_zone_device_update_temp(zone,
 				THERMAL_EVENT_UNSPECIFIED, trip_temp);
 		}
 	}
+
+	/*
+	 * It is better to notify at least one thermal zone if trip is violated
+	 * for none.
+	 */
+	if (temp_valid && !notify)
+		thermal_zone_device_update_temp(tz, THERMAL_EVENT_UNSPECIFIED,
+				trip_temp);
 }
 
 /*
@@ -651,6 +708,8 @@ static struct thermal_zone_device_ops of_thermal_ops = {
 	.unbind = of_thermal_unbind,
 
 	.is_wakeable = of_thermal_is_wakeable,
+	.set_polling_delay = of_thermal_set_polling_delay,
+	.set_passive_delay = of_thermal_set_passive_delay,
 };
 
 static struct thermal_zone_of_device_ops of_virt_ops = {
@@ -722,6 +781,9 @@ thermal_zone_of_add_sensor(struct device_node *zone,
  * TODO:
  * 01 - This function must enqueue the new sensor instead of using
  * it as the only source of temperature values.
+ *
+ * 02 - There must be a way to match the sensor with all thermal zones
+ * that refer to it.
  *
  * Return: On success returns a valid struct thermal_zone_device,
  * otherwise, it returns a corresponding ERR_PTR(). Incase there are multiple
@@ -1294,7 +1356,7 @@ __init *thermal_of_build_thermal_zone(struct device_node *np)
 	if (tz->ntrips == 0) /* must have at least one child */
 		goto finish;
 
-	tz->trips = kzalloc(tz->ntrips * sizeof(*tz->trips), GFP_KERNEL);
+	tz->trips = kcalloc(tz->ntrips, sizeof(*tz->trips), GFP_KERNEL);
 	if (!tz->trips) {
 		ret = -ENOMEM;
 		goto free_tz;
@@ -1320,7 +1382,7 @@ __init *thermal_of_build_thermal_zone(struct device_node *np)
 	if (tz->num_tbps == 0)
 		goto finish;
 
-	tz->tbps = kzalloc(tz->num_tbps * sizeof(*tz->tbps), GFP_KERNEL);
+	tz->tbps = kcalloc(tz->num_tbps, sizeof(*tz->tbps), GFP_KERNEL);
 	if (!tz->tbps) {
 		ret = -ENOMEM;
 		goto free_trips;
@@ -1502,6 +1564,7 @@ void of_thermal_destroy_zones(void)
 	of_node_put(np);
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 int __init of_parse_thermal_message(void)
 {
 	struct device_node *np;
@@ -1521,22 +1584,19 @@ int __init of_parse_thermal_message(void)
 		goto out;
 	}
 
-	ret = of_property_read_string(np, "thermal,batt-array-size",
-			&tm->batt_array_size);
+	ret = of_property_read_string(np, "thermal,batt-array-size", &tm->batt_array_size);
 	if (ret && (ret != -EINVAL)) {
 		pr_err("Unable to read batt array size\n");
 		tm->batt_array_size = NULL;
 	}
 
-	ret = of_property_read_string(np, "thermal,batt-level-screen-on",
-			&tm->batt_level_screen_on);
+	ret = of_property_read_string(np, "thermal,batt-level-screen-on", &tm->batt_level_screen_on);
 	if (ret && (ret != -EINVAL)) {
 		pr_err("Unable to read batt message screen on\n");
 		tm->batt_level_screen_on = NULL;
 	}
 
-	ret = of_property_read_string(np, "thermal,batt-level-screen-off",
-			&tm->batt_level_screen_off);
+	ret = of_property_read_string(np, "thermal,batt-level-screen-off", &tm->batt_level_screen_off);
 	if (ret && (ret != -EINVAL)) {
 		pr_err("Unable to read batt message screen off\n");
 		tm->batt_level_screen_off = NULL;
@@ -1555,3 +1615,4 @@ void free_thermal_message(void)
 		tm = NULL;
 	}
 }
+#endif

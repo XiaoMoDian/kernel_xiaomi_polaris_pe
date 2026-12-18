@@ -1,6 +1,5 @@
 /*
  * Copyright (c) 2017, The Linux Foundation. All rights reserved.
- * Copyright (C) 2018 XiaoMi, Inc.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -1664,7 +1663,11 @@ static struct msm_dir_conn sdm845_dir_conn[] = {
 	{24, 517},
 	{26, 518},
 	{30, 519},
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	{31, 639},
+#else
+	{31, 632},
+#endif
 	{32, 521},
 	{34, 522},
 	{36, 523},
@@ -1749,8 +1752,6 @@ static const struct msm_pinctrl_soc_data sdm845_pinctrl = {
 	.ngroups = ARRAY_SIZE(sdm845_groups),
 	.ngpios = 150,
 	.dir_conn = sdm845_dir_conn,
-	.n_dir_conns = ARRAY_SIZE(sdm845_dir_conn),
-	.dir_conn_irq_base = 216,
 };
 
 static int sdm845_pinctrl_probe(struct platform_device *pdev)

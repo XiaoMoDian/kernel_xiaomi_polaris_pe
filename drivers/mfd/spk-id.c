@@ -1,5 +1,5 @@
 /* Copyright (c) 2016, The Linux Foundation. All rights reserved.
- * Copyright (C) 2018 XiaoMi, Inc.
+ * Copyright (C) 2019 XiaoMi, Inc.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -23,7 +23,6 @@
 #include <linux/delay.h>
 #include <linux/mfd/spk-id.h>
 
-
 struct spk_id_info {
 	struct pinctrl *pinctrl;
 	struct pinctrl_state *pull_down;
@@ -32,7 +31,6 @@ struct spk_id_info {
 	int gpio;
 	int state;
 };
-
 
 static struct spk_id_info *spk_id_get_info(struct device_node *np)
 {

@@ -1,14 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2014-2019, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * Copyright (c) 2014-2020, The Linux Foundation. All rights reserved.
  */
 
 #define pr_fmt(fmt) "%s:%s " fmt, KBUILD_MODNAME, __func__
@@ -75,14 +67,13 @@ enum bcl_dev_type {
 
 struct bcl_peripheral_data {
 	int                     irq_num;
-	long int		trip_temp;
+	long                    trip_temp;
 	int                     trip_val;
 	int                     last_val;
 	struct mutex            state_trans_lock;
 	bool			irq_enabled;
 	struct thermal_zone_of_device_ops ops;
 	struct thermal_zone_device *tz_dev;
-	const char		*bat_psy_name;
 };
 
 struct bcl_device {
@@ -111,7 +102,7 @@ static int bcl_read_multi_register(int16_t reg_offset, uint8_t *data, int len)
 			       (bcl_perph->fg_bcl_addr + reg_offset),
 			       data, len);
 	if (ret < 0) {
-		pr_err("Error reading register %d. err:%d", reg_offset, ret);
+		pr_err("Error reading register %d. err:%d\n", reg_offset, ret);
 		return ret;
 	}
 
@@ -130,7 +121,7 @@ static int bcl_write_general_register(int16_t reg_offset,
 	}
 	ret = regmap_write(bcl_perph->regmap, (base + reg_offset), *write_buf);
 	if (ret < 0) {
-		pr_err("Error reading register %d. err:%d", reg_offset, ret);
+		pr_err("Error reading register %d. err:%d\n", reg_offset, ret);
 		return ret;
 	}
 	pr_debug("wrote 0x%02x to 0x%04x\n", data, base + reg_offset);
@@ -311,7 +302,7 @@ static int bcl_clear_vbat_min(void)
 	ret = bcl_write_register(BCL_MAX_MIN_CLR,
 			BIT(BCL_VBAT_MIN_CLR));
 	if (ret)
-		pr_err("Error in clearing vbat min reg. err:%d", ret);
+		pr_err("Error in clearing vbat min reg. err:%d\n", ret);
 
 	return ret;
 }
@@ -323,7 +314,7 @@ static int bcl_clear_ibat_max(void)
 	ret = bcl_write_register(BCL_MAX_MIN_CLR,
 			BIT(BCL_IBAT_MAX_CLR));
 	if (ret)
-		pr_err("Error in clearing ibat max reg. err:%d", ret);
+		pr_err("Error in clearing ibat max reg. err:%d\n", ret);
 
 	return ret;
 }
@@ -338,7 +329,7 @@ static int bcl_read_ibat(void *data, int *adc_value)
 	*adc_value = (int)val[VAL_REG_BUF_OFFSET];
 	do {
 		ret = bcl_read_multi_register(BCL_IBAT_MAX, val,
-			VAL_CP_REG_BUF_LEN);
+					VAL_CP_REG_BUF_LEN);
 		if (ret) {
 			pr_err("BCL register read error. err:%d\n", ret);
 			goto bcl_read_exit;
@@ -425,15 +416,21 @@ static irqreturn_t bcl_handle_ibat(int irq, void *data)
 {
 	struct bcl_peripheral_data *perph_data =
 		(struct bcl_peripheral_data *)data;
-	bool irq_enabled = false;
 
 	mutex_lock(&perph_data->state_trans_lock);
-	irq_enabled = perph_data->irq_enabled;
+	if (!perph_data->irq_enabled) {
+		WARN_ON(1);
+		disable_irq_nosync(irq);
+		perph_data->irq_enabled = false;
+		goto exit_intr;
+	}
 	mutex_unlock(&perph_data->state_trans_lock);
+	of_thermal_handle_trip(perph_data->tz_dev);
 
-	if (irq_enabled)
-		of_thermal_handle_trip(perph_data->tz_dev);
+	return IRQ_HANDLED;
 
+exit_intr:
+	mutex_unlock(&perph_data->state_trans_lock);
 	return IRQ_HANDLED;
 }
 
@@ -441,15 +438,21 @@ static irqreturn_t bcl_handle_vbat(int irq, void *data)
 {
 	struct bcl_peripheral_data *perph_data =
 		(struct bcl_peripheral_data *)data;
-	bool irq_enabled = false;
 
 	mutex_lock(&perph_data->state_trans_lock);
-	irq_enabled = perph_data->irq_enabled;
+	if (!perph_data->irq_enabled) {
+		WARN_ON(1);
+		disable_irq_nosync(irq);
+		perph_data->irq_enabled = false;
+		goto exit_intr;
+	}
 	mutex_unlock(&perph_data->state_trans_lock);
+	of_thermal_handle_trip(perph_data->tz_dev);
 
-	if (irq_enabled)
-		of_thermal_handle_trip(perph_data->tz_dev);
+	return IRQ_HANDLED;
 
+exit_intr:
+	mutex_unlock(&perph_data->state_trans_lock);
 	return IRQ_HANDLED;
 }
 
@@ -485,13 +488,13 @@ static int bcl_set_soc(void *data, int low, int high)
 	struct bcl_peripheral_data *bat_data =
 		(struct bcl_peripheral_data *)data;
 
-	if (low == bat_data->trip_temp)
+	if (high == bat_data->trip_temp)
 		return 0;
 
 	mutex_lock(&bat_data->state_trans_lock);
-	pr_debug("low soc threshold:%d\n", low);
-	bat_data->trip_temp = low;
-	if (low == INT_MIN) {
+	pr_debug("socd threshold:%d\n", high);
+	bat_data->trip_temp = high;
+	if (high == INT_MAX) {
 		bat_data->irq_enabled = false;
 		goto unlock_and_exit;
 	}
@@ -508,12 +511,10 @@ static int bcl_read_soc(void *data, int *val)
 	static struct power_supply *batt_psy;
 	union power_supply_propval ret = {0,};
 	int err = 0;
-	struct bcl_peripheral_data *perph_data =
-		&bcl_perph->param[BCL_SOC_MONITOR];
 
-	*val = 100;
+	*val = 0;
 	if (!batt_psy)
-		batt_psy = power_supply_get_by_name(perph_data->bat_psy_name);
+		batt_psy = power_supply_get_by_name("battery");
 	if (batt_psy) {
 		err = power_supply_get_property(batt_psy,
 				POWER_SUPPLY_PROP_CAPACITY, &ret);
@@ -522,7 +523,7 @@ static int bcl_read_soc(void *data, int *val)
 				err);
 			return err;
 		}
-		*val = ret.intval;
+		*val = 100 - ret.intval;
 	}
 	pr_debug("soc:%d\n", *val);
 
@@ -531,21 +532,20 @@ static int bcl_read_soc(void *data, int *val)
 
 static void bcl_evaluate_soc(struct work_struct *work)
 {
-	int battery_percentage;
+	int battery_depletion;
 	struct bcl_peripheral_data *perph_data =
 		&bcl_perph->param[BCL_SOC_MONITOR];
 
-	if (bcl_read_soc((void *)perph_data, &battery_percentage))
+	if (bcl_read_soc((void *)perph_data, &battery_depletion))
 		return;
 
 	mutex_lock(&perph_data->state_trans_lock);
-	if (!perph_data->irq_enabled) {
-		if (battery_percentage <= perph_data->trip_temp)
-			goto eval_exit;
-	} else if (battery_percentage > perph_data->trip_temp)
+	if (!perph_data->irq_enabled)
+		goto eval_exit;
+	if (battery_depletion < perph_data->trip_temp)
 		goto eval_exit;
 
-	perph_data->trip_val = battery_percentage;
+	perph_data->trip_val = battery_depletion;
 	mutex_unlock(&perph_data->state_trans_lock);
 	of_thermal_handle_trip(perph_data->tz_dev);
 
@@ -595,7 +595,7 @@ static void bcl_fetch_trip(struct platform_device *pdev, const char *int_name,
 				int_name, data);
 		if (ret) {
 			dev_err(&pdev->dev,
-				"Error requesting trip irq. err:%d",
+				"Error requesting trip irq. err:%d\n",
 				ret);
 			mutex_unlock(&data->state_trans_lock);
 			return;
@@ -611,13 +611,6 @@ static void bcl_probe_soc(struct platform_device *pdev)
 {
 	int ret = 0;
 	struct bcl_peripheral_data *soc_data;
-	const char *bat_psy_name = NULL;
-
-	ret = of_property_read_string(pdev->dev.of_node,
-				"google,bat-power-supply",
-				&bat_psy_name);
-	if (ret)
-		bat_psy_name = "battery";
 
 	soc_data = &bcl_perph->param[BCL_SOC_MONITOR];
 	mutex_init(&soc_data->state_trans_lock);
@@ -625,10 +618,6 @@ static void bcl_probe_soc(struct platform_device *pdev)
 	soc_data->ops.set_trips = bcl_set_soc;
 	INIT_WORK(&bcl_perph->soc_eval_work, bcl_evaluate_soc);
 	bcl_perph->psy_nb.notifier_call = battery_supply_callback;
-
-	soc_data->bat_psy_name =
-		devm_kstrdup(&pdev->dev, bat_psy_name, GFP_KERNEL);
-
 	ret = power_supply_reg_notifier(&bcl_perph->psy_nb);
 	if (ret < 0) {
 		pr_err("Unable to register soc notifier. err:%d\n", ret);
@@ -751,10 +740,10 @@ static int bcl_probe(struct platform_device *pdev)
 	}
 
 	bcl_get_devicetree_data(pdev);
-	bcl_configure_lmh_peripheral();
 	bcl_probe_ibat(pdev);
 	bcl_probe_vbat(pdev);
 	bcl_probe_soc(pdev);
+	bcl_configure_lmh_peripheral();
 
 	dev_set_drvdata(&pdev->dev, bcl_perph);
 	ret = bcl_write_register(BCL_MONITOR_EN, BIT(7));

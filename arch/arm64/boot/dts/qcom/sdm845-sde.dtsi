@@ -1,14 +1,8 @@
-/* Copyright (c) 2016-2018, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2016-2018, The Linux Foundation. All rights reserved.
  */
+
 #include <dt-bindings/clock/mdss-10nm-pll-clk.h>
 
 &soc {
@@ -27,24 +21,19 @@
 			<&clock_dispcc DISP_CC_MDSS_AHB_CLK>,
 			<&clock_dispcc DISP_CC_MDSS_AXI_CLK>,
 			<&clock_dispcc DISP_CC_MDSS_MDP_CLK>,
-			<&clock_dispcc DISP_CC_MDSS_VSYNC_CLK>;
+			<&clock_dispcc DISP_CC_MDSS_VSYNC_CLK>,
+			<&clock_dispcc DISP_CC_MDSS_MDP_LUT_CLK>,
+			<&clock_dispcc DISP_CC_MDSS_ROT_CLK>;
 		clock-names = "gcc_iface", "gcc_bus", "iface_clk",
-				"bus_clk", "core_clk", "vsync_clk";
-		clock-rate = <0 0 0 0 300000000 19200000 0>;
-		clock-max-rate = <0 0 0 0 412500000 19200000 0>;
-
-		sde-vdd-supply = <&mdss_core_gdsc>;
+				"bus_clk", "core_clk", "vsync_clk",
+				"lut_clk", "rot_clk";
+		clock-rate = <0 0 0 0 300000000 19200000 300000000 19200000>;
+		clock-max-rate = <0 0 0 0 412500000 19200000 412500000 412500000>;
 
 		/* interrupt config */
-		interrupt-parent = <&pdc>;
-		interrupts = <0 83 0>;
+		interrupts = <GIC_SPI 83 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-controller;
 		#interrupt-cells = <1>;
-		iommus = <&apps_smmu 0x880 0x8>,
-			<&apps_smmu 0xc80 0x8>;
-
-		#address-cells = <1>;
-		#size-cells = <0>;
 
 		#power-domain-cells = <0>;
 
@@ -62,6 +51,8 @@
 		qcom,sde-mixer-size = <0x320>;
 		qcom,sde-mixer-display-pref = "primary", "primary", "none",
 					      "none", "none", "none";
+		qcom,sde-mixer-cwb-pref = "none", "none", "cwb",
+					      "none", "none", "cwb";
 
 		qcom,sde-dspp-top-off = <0x1300>;
 		qcom,sde-dspp-top-size = <0xc>;
@@ -96,6 +87,7 @@
 
 		qcom,sde-dsc-off = <0x81000 0x81400 0x81800 0x81c00>;
 		qcom,sde-dsc-size = <0x140>;
+		qcom,sde-dsc-pair-mask = <2 1 4 3>;
 
 		qcom,sde-dither-off = <0x30e0 0x30e0 0x30e0 0x30e0 0x0>;
 		qcom,sde-dither-version = <0x00010000>;
@@ -116,6 +108,10 @@
 		qcom,sde-smart-dma-rev = "smart_dma_v2";
 
 		qcom,sde-mixer-pair-mask = <2 1 6 0 0 3>;
+		qcom,sde-max-per-pipe-bw-kbps = <4500000 4500000
+						 4500000 4500000
+						 4500000 4500000
+						 4500000 4500000>;
 
 		qcom,sde-mixer-blend-op-off = <0x20 0x38 0x50 0x68 0x80 0x98
 						0xb0 0xc8 0xe0 0xf8 0x110>;
@@ -134,6 +130,9 @@
 		qcom,sde-mixer-blendstages = <0xb>;
 		qcom,sde-highest-bank-bit = <0x2>;
 		qcom,sde-ubwc-version = <0x200>;
+		qcom,sde-ubwc-swizzle = <0x6>;
+		qcom,sde-ubwc-bw-calc-version = <0x1>;
+		qcom,sde-ubwc-static = <0x1e>;
 		qcom,sde-smart-panel-align-mode = <0xc>;
 		qcom,sde-panic-per-pipe;
 		qcom,sde-has-cdp;
@@ -172,6 +171,11 @@
 			<11 0xfc00>,
 			<12 0xf800>,
 			<0 0xf000>;
+		qcom,sde-safe-lut-macrotile-qseed =
+			<10 0xfe00>,
+			<11 0xfc00>,
+			<12 0xf800>,
+			<0 0xf000>;
 		qcom,sde-safe-lut-nrt =
 			<0 0xffff>;
 		qcom,sde-safe-lut-cwb =
@@ -196,6 +200,13 @@
 			<13 0x00002233 0x44556677>,
 			<14 0x00012233 0x44556677>,
 			<0 0x00112233 0x44556677>;
+		qcom,sde-qos-lut-macrotile-qseed =
+			<10 0x00000003 0x66777777>,
+			<11 0x00000033 0x66777777>,
+			<12 0x00000233 0x66777777>,
+			<13 0x00002233 0x66777777>,
+			<14 0x00012233 0x66777777>,
+			<0 0x00112233 0x66777777>;
 		qcom,sde-qos-lut-nrt =
 			<0 0x00000000 0x00000000>;
 		qcom,sde-qos-lut-cwb =
@@ -236,24 +247,22 @@
 			qcom,sde-dspp-dither = <0x82c 0x00010007>;
 		};
 
-		qcom,platform-supply-entries {
-			#address-cells = <1>;
-			#size-cells = <0>;
-
-			qcom,platform-supply-entry@0 {
-				reg = <0>;
-				qcom,supply-name = "sde-vdd";
-				qcom,supply-min-voltage = <0>;
-				qcom,supply-max-voltage = <0>;
-				qcom,supply-enable-load = <0>;
-				qcom,supply-disable-load = <0>;
-			};
+		smmu_sde_unsec: qcom,smmu_sde_unsec_cb {
+			compatible = "qcom,smmu_sde_unsec";
+			iommus = <&apps_smmu 0x880 0x8>,
+				<&apps_smmu 0xc80 0x8>;
+			qcom,iommu-dma-addr-pool = <0x00020000 0xfffe0000>;
+			qcom,iommu-faults = "non-fatal";
+			qcom,iommu-earlymap; /* for cont-splash */
 		};
 
 		smmu_sde_sec: qcom,smmu_sde_sec_cb {
 			compatible = "qcom,smmu_sde_sec";
 			iommus = <&apps_smmu 0x881 0x8>,
 			       <&apps_smmu 0xc81 0x8>;
+			qcom,iommu-dma-addr-pool = <0x00020000 0xfffe0000>;
+			qcom,iommu-faults = "non-fatal";
+			qcom,iommu-vmid = <0xa>; /* VMID_CP_PIXEL */
 		};
 
 		/* data and reg bus scale settings */
@@ -295,9 +304,6 @@
 		clock-rate = <0 0>;
 
 		qcom,sde-dram-channels = <2>;
-
-		mboxes = <&disp_rsc 0>;
-		mbox-names = "disp_rsc";
 
 		/* data and reg bus scale settings */
 		qcom,sde-data-bus {
@@ -368,7 +374,7 @@
 			"iface_clk", "rot_clk", "axi_clk";
 
 		interrupt-parent = <&mdss_mdp>;
-		interrupts = <2 0>;
+		interrupts = <2 IRQ_TYPE_LEVEL_HIGH>;
 
 		power-domains = <&mdss_mdp>;
 
@@ -396,7 +402,6 @@
 		qcom,mdss-sbuf-headroom = <20>;
 
 		cache-slice-names = "rotator";
-		cache-slices = <&llcc 4>;
 
 		/* reg bus scale settings */
 		rot_reg: qcom,rot-reg-bus {
@@ -412,11 +417,16 @@
 		smmu_rot_unsec: qcom,smmu_rot_unsec_cb {
 			compatible = "qcom,smmu_sde_rot_unsec";
 			iommus = <&apps_smmu 0x1090 0x0>;
+			qcom,iommu-dma-addr-pool = <0x00020000 0xfffe0000>;
+			qcom,iommu-faults = "non-fatal";
 		};
 
 		smmu_rot_sec: qcom,smmu_rot_sec_cb {
 			compatible = "qcom,smmu_sde_rot_sec";
 			iommus = <&apps_smmu 0x1091 0x0>;
+			qcom,iommu-dma-addr-pool = <0x00020000 0xfffe0000>;
+			qcom,iommu-faults = "non-fatal";
+			qcom,iommu-vmid = <0xa>;
 		};
 	};
 
@@ -428,7 +438,7 @@
 			<0xaf08000 0x4>;
 		reg-names = "dsi_ctrl", "disp_cc_base";
 		interrupt-parent = <&mdss_mdp>;
-		interrupts = <4 0>;
+		interrupts = <4 IRQ_TYPE_LEVEL_HIGH>;
 		vdda-1p2-supply = <&pm8998_l26>;
 		clocks = <&clock_dispcc DISP_CC_MDSS_BYTE0_CLK>,
 		<&clock_dispcc DISP_CC_MDSS_BYTE0_CLK_SRC>,
@@ -463,7 +473,7 @@
 			<0xaf08000 0x4>;
 		reg-names = "dsi_ctrl", "disp_cc_base";
 		interrupt-parent = <&mdss_mdp>;
-		interrupts = <5 0>;
+		interrupts = <5 IRQ_TYPE_LEVEL_HIGH>;
 		vdda-1p2-supply = <&pm8998_l26>;
 		clocks = <&clock_dispcc DISP_CC_MDSS_BYTE1_CLK>,
 		<&clock_dispcc DISP_CC_MDSS_BYTE1_CLK_SRC>,
@@ -493,9 +503,10 @@
 		compatible = "qcom,dsi-phy-v3.0";
 		label = "dsi-phy-0";
 		cell-index = <0>;
-		reg = <0xae94400 0x7c0>;
-		reg-names = "dsi_phy";
-		gdsc-supply = <&mdss_core_gdsc>;
+		reg = <0xae94400 0x7c0>,
+		      <0xae94200 0x100>;
+		reg-names = "dsi_phy", "dyn_refresh_base";
+
 		vdda-0p9-supply = <&pm8998_l1>;
 		qcom,platform-strength-ctrl = [55 03
 						55 03
@@ -526,9 +537,10 @@
 		compatible = "qcom,dsi-phy-v3.0";
 		label = "dsi-phy-1";
 		cell-index = <1>;
-		reg = <0xae96400 0x7c0>;
-		reg-names = "dsi_phy";
-		gdsc-supply = <&mdss_core_gdsc>;
+		reg = <0xae96400 0x7c0>,
+		      <0xae96200 0x100>;
+		reg-names = "dsi_phy", "dyn_refresh_base";
+
 		vdda-0p9-supply = <&pm8998_l1>;
 		qcom,platform-strength-ctrl = [55 03
 						55 03
@@ -559,7 +571,6 @@
 		cell-index = <0>;
 		compatible = "qcom,dp-display";
 
-		gdsc-supply = <&mdss_core_gdsc>;
 		vdda-1p2-supply = <&pm8998_l26>;
 		vdda-0p9-supply = <&pm8998_l1>;
 
@@ -582,7 +593,7 @@
 			"usb3_dp_com", "hdcp_physical";
 
 		interrupt-parent = <&mdss_mdp>;
-		interrupts = <12 0>;
+		interrupts = <12 IRQ_TYPE_LEVEL_HIGH>;
 
 		clocks =  <&clock_dispcc DISP_CC_MDSS_DP_AUX_CLK>,
 			 <&clock_rpmh RPMH_CXO_CLK>,
@@ -594,7 +605,7 @@
 			 <&clock_dispcc DISP_CC_MDSS_DP_PIXEL_CLK>,
 			 <&clock_dispcc DISP_CC_MDSS_DP_CRYPTO_CLK>,
 			 <&clock_dispcc DISP_CC_MDSS_DP_PIXEL_CLK_SRC>,
-			 <&mdss_dp_pll DP_VCO_DIVIDED_CLK_SRC_MUX>;
+			 <&mdss_dp_pll DP_PHY_PLL_VCO_DIV_CLK>;
 		clock-names = "core_aux_clk", "core_usb_ref_clk_src",
 			"core_usb_ref_clk", "core_usb_cfg_ahb_clk",
 			"core_usb_pipe_clk", "ctrl_link_clk",

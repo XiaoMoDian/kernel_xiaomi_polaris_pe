@@ -1,6 +1,7 @@
 /*
 ** =============================================================================
 ** Copyright (c) 2016  Texas Instruments Inc.
+** Copyright (C) 2019 XiaoMi, Inc.
 **
 ** This program is free software; you can redistribute it and/or modify it under
 ** the terms of the GNU General Public License as published by the Free Software
@@ -213,6 +214,7 @@ static int tas2557_dev_bulk_read(
 	unsigned int nLength)
 {
 	int nResult = 0;
+	int i;
 
 	mutex_lock(&pTAS2557->dev_lock);
 	if (pTAS2557->mbTILoadActive) {
@@ -231,17 +233,37 @@ static int tas2557_dev_bulk_read(
 				TAS2557_BOOK_ID(nRegister),
 				TAS2557_PAGE_ID(nRegister));
 	if (nResult >= 0) {
-		nResult = regmap_bulk_read(pTAS2557->mpRegmap, TAS2557_PAGE_REG(nRegister), pData, nLength);
-		if (nResult < 0) {
-			dev_err(pTAS2557->dev, "%s, %d, I2C error %d\n",
-				__func__, __LINE__, nResult);
-			pTAS2557->mnErrCode |= ERROR_DEVA_I2C_COMM;
-		} else
-			pTAS2557->mnErrCode &= ~ERROR_DEVA_I2C_COMM;
+		#define STRIDE 4
+		/* Read chunk bytes defined by STRIDE */
+		for (i = 0; i < (nLength / STRIDE); i++) {
+			nResult = regmap_bulk_read(pTAS2557->mpRegmap,
+						TAS2557_PAGE_REG((nRegister + i*STRIDE)),
+						&pData[i*STRIDE], STRIDE);
+			if (nResult < 0) {
+				dev_err(pTAS2557->dev, "%s, %d, I2C error %d\n",
+						__func__, __LINE__, nResult);
+				pTAS2557->mnErrCode |= ERROR_DEVA_I2C_COMM;
+			} else {
+				pTAS2557->mnErrCode &= ~ERROR_DEVA_I2C_COMM;
+			}
+		}
+
+		/* Read remaining bytes */
+		if ((nLength % STRIDE) != 0) {
+			nResult = regmap_bulk_read(pTAS2557->mpRegmap,
+						TAS2557_PAGE_REG(nRegister + i*STRIDE),
+						&pData[i*STRIDE], (nLength % STRIDE));
+			if (nResult < 0) {
+				dev_err(pTAS2557->dev, "%s, %d, I2C error %d\n",
+					__func__, __LINE__, nResult);
+				pTAS2557->mnErrCode |= ERROR_DEVA_I2C_COMM;
+			} else {
+				pTAS2557->mnErrCode &= ~ERROR_DEVA_I2C_COMM;
+			}
+		}
 	}
 
 end:
-
 	mutex_unlock(&pTAS2557->dev_lock);
 	return nResult;
 }
@@ -390,7 +412,7 @@ static void irq_work_routine(struct work_struct *work)
 	mutex_lock(&pTAS2557->file_lock);
 #endif
 
-	if (pTAS2557->mnErrCode & ERROR_FAILSAFE)
+	if(pTAS2557->mnErrCode & ERROR_FAILSAFE)
 		goto program;
 
 	if (pTAS2557->mbRuntimeSuspend) {

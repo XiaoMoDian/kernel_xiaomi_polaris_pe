@@ -1,13 +1,6 @@
-/* Copyright (c) 2014-2017, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2014-2016, 2018, The Linux Foundation. All rights reserved.
  */
 #include <linux/kernel.h>
 #include <linux/init.h>
@@ -24,8 +17,6 @@
 #define NUM_CL_HANDLES	50
 #define NUM_LNODES	3
 #define MAX_STR_CL	50
-
-#define DEBUG_REC_TRANSACTION 0
 
 struct bus_search_type {
 	struct list_head link;
@@ -254,8 +245,7 @@ static int prune_path(struct list_head *route_list, int dest, int src,
 						&msm_bus_type,
 						NULL,
 						(void *)
-						&bus_node->node_info->
-						id,
+						&bus_node->node_info->id,
 						msm_bus_device_match_adhoc);
 
 					if (!dest_dev) {
@@ -352,28 +342,26 @@ static int getpath(struct device *src_dev, int dest, const char *cl_name)
 				/* Setup list of black-listed nodes */
 				setup_bl_list(bus_node, &black_list);
 
-				for (i = 0; i < bus_node->node_info->
-						num_connections; i++) {
+				for (i = 0; i <
+				bus_node->node_info->num_connections; i++) {
 					bool skip;
 					struct msm_bus_node_device_type
 							*node_conn;
-					node_conn =
-					to_msm_bus_node(bus_node->node_info->
-						dev_connections[i]);
-					if (node_conn->node_info->
-							is_traversed) {
+					node_conn = to_msm_bus_node(
+				bus_node->node_info->dev_connections[i]);
+					if (
+					node_conn->node_info->is_traversed) {
 						MSM_BUS_ERR("Circ Path %d\n",
 						node_conn->node_info->id);
 						goto reset_traversed;
 					}
 					skip = chk_bl_list(&black_list,
-							bus_node->node_info->
-							connections[i]);
+					bus_node->node_info->connections[i]);
 					if (!skip) {
-						list_add_tail(&node_conn->link,
-							&edge_list);
-						node_conn->node_info->
-							is_traversed = true;
+						list_add_tail(
+						&node_conn->link, &edge_list);
+					node_conn->node_info->is_traversed =
+									true;
 					}
 				}
 			}
@@ -383,7 +371,7 @@ static int getpath(struct device *src_dev, int dest, const char *cl_name)
 					 GFP_KERNEL);
 			INIT_LIST_HEAD(&search_node->node_list);
 			list_splice_init(&traverse_list,
-					 &search_node->node_list);
+					&search_node->node_list);
 			/* Add the previous search list to a route list */
 			list_add_tail(&search_node->link, &route_list);
 			/* Advancing the list depth */
@@ -615,10 +603,7 @@ static int msm_bus_apply_rules(struct list_head *list, bool after_clk_commit)
 	int ret = 0;
 
 	list_for_each_entry(rule, list, link) {
-		if (!rule)
-			continue;
-
-		if (rule && (rule->after_clk_commit != after_clk_commit))
+		if (rule->after_clk_commit != after_clk_commit)
 			continue;
 
 		dev = bus_find_device(&msm_bus_type, NULL,
@@ -990,7 +975,7 @@ static uint32_t register_client_adhoc(struct msm_bus_scale_pdata *pdata)
 	}
 	client->src_pnode = lnode;
 
-	client->src_devs = kzalloc(pdata->usecase->num_paths *
+	client->src_devs = kcalloc(pdata->usecase->num_paths,
 					sizeof(struct device *), GFP_KERNEL);
 	if (IS_ERR_OR_NULL(client->src_devs)) {
 		MSM_BUS_ERR("%s: Error allocating pathnode ptr!", __func__);
@@ -1256,8 +1241,7 @@ static int update_bw_adhoc(struct msm_bus_client_handle *cl, u64 ab, u64 ib)
 	if (!strcmp(test_cl, cl->name))
 		log_transaction = true;
 
-	if (DEBUG_REC_TRANSACTION)
-		msm_bus_dbg_rec_transaction(cl, ab, ib);
+	msm_bus_dbg_rec_transaction(cl, ab, ib);
 
 	if ((cl->cur_act_ib == ib) && (cl->cur_act_ab == ab)) {
 		MSM_BUS_DBG("%s:no change in request", cl->name);
@@ -1318,9 +1302,7 @@ static int update_bw_context(struct msm_bus_client_handle *cl, u64 act_ab,
 
 	if (!slp_ab && !slp_ib)
 		cl->active_only = true;
-	if (DEBUG_REC_TRANSACTION)
-		msm_bus_dbg_rec_transaction(cl, cl->cur_act_ab,
-					    cl->cur_dual_ib);
+	msm_bus_dbg_rec_transaction(cl, cl->cur_act_ab, cl->cur_dual_ib);
 	ret = update_path(cl->mas_dev, cl->slv, act_ib, act_ab, slp_ib,
 				slp_ab, cl->cur_act_ab, cl->cur_act_ab,
 				cl->first_hop, cl->active_only);
@@ -1370,7 +1352,7 @@ register_adhoc(uint32_t mas, uint32_t slv, char *name, bool active_only)
 	rt_mutex_lock(&msm_bus_adhoc_lock);
 
 	if (!(mas && slv && name)) {
-		pr_err("%s: Error: src dst name num_paths are required",
+		pr_err("%s: Error: src dst name num_paths are required\n",
 								 __func__);
 		goto exit_register;
 	}

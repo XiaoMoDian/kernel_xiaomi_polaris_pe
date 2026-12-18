@@ -18,7 +18,7 @@
  *
  *
  * Copyright (c) 2015 Fingerprint Cards AB <tech@fingerprints.com>
- * Copyright (C) 2018 XiaoMi, Inc.
+ * Copyright (C) 2019 XiaoMi, Inc.
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License Version 2
@@ -28,7 +28,6 @@
 #include <linux/atomic.h>
 #include <linux/delay.h>
 #include <linux/gpio.h>
-#include <linux/hwinfo.h>
 #include <linux/interrupt.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -40,11 +39,11 @@
 #include <linux/pm_wakeup.h>
 #include <linux/fb.h>
 #include <drm/drm_bridge.h>
-#include <linux/msm_drm_notify.h>
+#include <drm/drm_notifier.h>
+#include <soc/qcom/socinfo.h>
 
 #define FPC_SCREEN_HOLD_TIME 2000
 #define FPC_TTW_HOLD_TIME 2000
-#define FP_UNLOCK_REJECTION_TIMEOUT (FPC_TTW_HOLD_TIME - 500)
 
 #define RESET_LOW_SLEEP_MIN_US 5000
 #define RESET_LOW_SLEEP_MAX_US (RESET_LOW_SLEEP_MIN_US + 100)
@@ -56,6 +55,7 @@
 #define PWR_ON_SLEEP_MAX_US (PWR_ON_SLEEP_MIN_US + 900)
 
 #define NUM_PARAMS_REG_ENABLE_SET 2
+
 
 static const char * const pctl_names[] = {
 	"fpc1020_reset_reset",
@@ -83,8 +83,8 @@ struct fpc1020_data {
 	struct pinctrl_state *pinctrl_state[ARRAY_SIZE(pctl_names)];
 	struct regulator *vreg[ARRAY_SIZE(vreg_conf)];
 
-	struct wakeup_source ttw_wl;
-	struct wakeup_source screen_wl;
+	struct wakeup_source *ttw_wl;
+	struct wakeup_source *screen_wl;
 	int irq_gpio;
 	int rst_gpio;
 	struct mutex lock; /* To set/get exported values in sysfs */
@@ -94,7 +94,6 @@ struct fpc1020_data {
 	struct notifier_block fb_notifier;
 	bool fb_black;
 	bool wait_finger_down;
-	struct work_struct work;
 };
 
 static irqreturn_t fpc1020_irq_handler(int irq, void *handle);
@@ -376,7 +375,7 @@ static int device_prepare(struct fpc1020_data *fpc1020, bool enable)
 		if (rc)
 			goto free_irq_exit;
 
-#ifdef CONFIG_FINGERPRINT_FP_VREG_CONTROL
+	if (get_hw_version_platform() == HARDWARE_PLATFORM_DIPPERN) {
 		dev_err(dev, "fp_vdd_reg enabling...\n");
 		rc = vreg_setup(fpc1020, "fp_vdd_vreg", true);
 		if (rc) {
@@ -384,7 +383,7 @@ static int device_prepare(struct fpc1020_data *fpc1020, bool enable)
 			goto free_irq_exit;
 		}
 		dev_err(dev, "fp_vdd_reg enabled success\n");
-#endif
+	}
 
 		usleep_range(PWR_ON_SLEEP_MIN_US, PWR_ON_SLEEP_MAX_US);
 
@@ -440,10 +439,8 @@ static ssize_t device_prepare_set(struct device *dev,
 
 	if (!strncmp(buf, "enable", strlen("enable"))) {
 		rc = device_prepare(fpc1020, true);
-		update_hardware_info(TYPE_FP, 1);
 	} else if (!strncmp(buf, "disable", strlen("disable"))) {
 		rc = device_prepare(fpc1020, false);
-		update_hardware_info(TYPE_FP, 0);
 	} else {
 		return -EINVAL;
 	}
@@ -557,8 +554,17 @@ static ssize_t screen_status_get(struct device *dev, struct device_attribute *at
 
 	return scnprintf(buf, PAGE_SIZE, "%d\n", retval);
 }
-
 static DEVICE_ATTR(screen_status, S_IRUSR | S_IRGRP, screen_status_get, NULL);
+
+static ssize_t vreg_op_cnt_set(struct device *dev, struct device_attribute *attr,
+		const char *buf, size_t count)
+{
+	char value[64] = {0};
+
+	snprintf(value, sizeof(value), "%s", buf);
+	return count;
+}
+static DEVICE_ATTR(vreg_op_cnt, S_IWUSR, NULL, vreg_op_cnt_set);
 
 static struct attribute *attributes[] = {
 	&dev_attr_pinctl_set.attr,
@@ -571,19 +577,13 @@ static struct attribute *attributes[] = {
 	&dev_attr_irq.attr,
 	&dev_attr_screen_status.attr,
 	&dev_attr_fingerdown_wait.attr,
+	&dev_attr_vreg_op_cnt.attr,
 	NULL
 };
 
 static const struct attribute_group attribute_group = {
 	.attrs = attributes,
 };
-
-static void notification_work(struct work_struct *work)
-{
-	pr_debug("%s: unblank\n", __func__);
-	dsi_bridge_interface_enable(FP_UNLOCK_REJECTION_TIMEOUT);
-}
-
 
 static irqreturn_t fpc1020_irq_handler(int irq, void *handle)
 {
@@ -592,14 +592,13 @@ static irqreturn_t fpc1020_irq_handler(int irq, void *handle)
 	dev_dbg(fpc1020->dev, "%s\n", __func__);
 
 	if (atomic_read(&fpc1020->wakeup_enabled)) {
-		__pm_wakeup_event(&fpc1020->ttw_wl, FPC_TTW_HOLD_TIME);
+		__pm_wakeup_event(fpc1020->ttw_wl, FPC_TTW_HOLD_TIME);
 	}
 
 	sysfs_notify(&fpc1020->dev->kobj, NULL, dev_attr_irq.attr.name);
 	if (fpc1020->wait_finger_down && fpc1020->fb_black && fpc1020->prepared) {
 		pr_debug("%s enter\n", __func__);
 		fpc1020->wait_finger_down = false;
-		schedule_work(&fpc1020->work);
 	}
 
 	return IRQ_HANDLED;
@@ -639,27 +638,27 @@ static int fpc_fb_notif_callback(struct notifier_block *nb,
 	if (!fpc1020)
 		return 0;
 
-	if (val != MSM_DRM_EVENT_BLANK || fpc1020->prepared == false)
+	if (val != DRM_EVENT_BLANK || fpc1020->prepared == false)
 		return 0;
 
 	pr_debug("[info] %s value = %d\n", __func__, (int)val);
 
-	if (evdata && evdata->data && val == MSM_DRM_EARLY_EVENT_BLANK) {
+	if (evdata && evdata->data && val == DRM_EVENT_BLANK) {
 		blank = *(int *)(evdata->data);
 		switch (blank) {
-		case MSM_DRM_BLANK_POWERDOWN:
+		case DRM_BLANK_POWERDOWN:
 			fpc1020->fb_black = true;
-#ifdef CONFIG_FINGERPRINT_FPC_SCREEN_NOTIFY
-			__pm_wakeup_event(&fpc1020->screen_wl, FPC_SCREEN_HOLD_TIME);
-			sysfs_notify(&fpc1020->dev->kobj, NULL, dev_attr_screen_status.attr.name);
-#endif
+			if (get_hw_version_platform() == HARDWARE_PLATFORM_DIPPERN) {
+				__pm_wakeup_event(fpc1020->screen_wl, FPC_SCREEN_HOLD_TIME);
+				sysfs_notify(&fpc1020->dev->kobj, NULL, dev_attr_screen_status.attr.name);
+			}
 			break;
-		case MSM_DRM_BLANK_UNBLANK:
+		case DRM_BLANK_UNBLANK:
 			fpc1020->fb_black = false;
-#ifdef CONFIG_FINGERPRINT_FPC_SCREEN_NOTIFY
-			__pm_wakeup_event(&fpc1020->screen_wl, FPC_SCREEN_HOLD_TIME);
-			sysfs_notify(&fpc1020->dev->kobj, NULL, dev_attr_screen_status.attr.name);
-#endif
+			if (get_hw_version_platform() == HARDWARE_PLATFORM_DIPPERN) {
+				__pm_wakeup_event(fpc1020->screen_wl, FPC_SCREEN_HOLD_TIME);
+				sysfs_notify(&fpc1020->dev->kobj, NULL, dev_attr_screen_status.attr.name);
+			}
 			break;
 		default:
 			pr_debug("%s defalut\n", __func__);
@@ -737,8 +736,8 @@ static int fpc1020_probe(struct platform_device *pdev)
 */
 	mutex_init(&fpc1020->lock);
 
-	wakeup_source_init(&fpc1020->ttw_wl, "fpc_ttw_wl");
-	wakeup_source_init(&fpc1020->screen_wl, "fpc_screen_wl");
+	fpc1020->ttw_wl = wakeup_source_register(dev, "fpc_ttw_wl");
+	fpc1020->screen_wl = wakeup_source_register(dev, "fpc_screen_wl");
 
 	rc = sysfs_create_group(&dev->kobj, &attribute_group);
 	if (rc) {
@@ -753,9 +752,8 @@ static int fpc1020_probe(struct platform_device *pdev)
 
 	fpc1020->fb_black = false;
 	fpc1020->wait_finger_down = false;
-	INIT_WORK(&fpc1020->work, notification_work);
 	fpc1020->fb_notifier = fpc_notif_block;
-	msm_drm_register_client(&fpc1020->fb_notifier);
+	drm_register_client(&fpc1020->fb_notifier);
 
 	dev_info(dev, "%s: ok\n", __func__);
 
@@ -767,11 +765,11 @@ static int fpc1020_remove(struct platform_device *pdev)
 {
 	struct fpc1020_data *fpc1020 = platform_get_drvdata(pdev);
 
-	msm_drm_unregister_client(&fpc1020->fb_notifier);
+	drm_unregister_client(&fpc1020->fb_notifier);
 	sysfs_remove_group(&pdev->dev.kobj, &attribute_group);
 	mutex_destroy(&fpc1020->lock);
-	wakeup_source_trash(&fpc1020->ttw_wl);
-	wakeup_source_trash(&fpc1020->screen_wl);
+	wakeup_source_unregister(fpc1020->ttw_wl);
+	wakeup_source_unregister(fpc1020->screen_wl);
 	(void)vreg_setup(fpc1020, "vdd_ana", false);
     /*
 	(void)vreg_setup(fpc1020, "vdd_io", false);

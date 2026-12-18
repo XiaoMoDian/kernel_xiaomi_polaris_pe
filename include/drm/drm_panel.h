@@ -1,6 +1,5 @@
 /*
  * Copyright (C) 2013, NVIDIA Corporation.  All rights reserved.
- * Copyright (C) 2018 XiaoMi, Inc.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a
  * copy of this software and associated documentation files (the "Software"),
@@ -25,8 +24,34 @@
 #ifndef __DRM_PANEL_H__
 #define __DRM_PANEL_H__
 
+#include <linux/err.h>
+#include <linux/errno.h>
 #include <linux/list.h>
+#include <linux/notifier.h>
 
+/* A hardware display blank change occurred */
+#define DRM_PANEL_EVENT_BLANK		0x01
+/* A hardware display blank early change occurred */
+#define DRM_PANEL_EARLY_EVENT_BLANK	0x02
+
+enum {
+	/* panel: power on */
+	DRM_PANEL_BLANK_UNBLANK,
+	/* panel: power off */
+	DRM_PANEL_BLANK_POWERDOWN,
+	/* panel: low power mode */
+	DRM_PANEL_BLANK_LP,
+	/* fps change */
+	DRM_PANEL_BLANK_FPS_CHANGE,
+};
+
+struct drm_panel_notifier {
+	int refresh_rate;
+	void *data;
+	uint32_t id;
+};
+
+struct device_node;
 struct drm_connector;
 struct drm_device;
 struct drm_panel;
@@ -83,6 +108,7 @@ struct drm_panel_funcs {
  * @dev: parent device of the panel
  * @funcs: operations that can be performed on the panel
  * @list: panel entry in registry
+ * @nh: panel notifier list head
  */
 struct drm_panel {
 	struct drm_device *drm;
@@ -92,6 +118,13 @@ struct drm_panel {
 	const struct drm_panel_funcs *funcs;
 
 	struct list_head list;
+
+	/**
+	 * @nh:
+	 *
+	 * panel notifier list head
+	 */
+	struct blocking_notifier_head nh;
 };
 
 /**
@@ -186,21 +219,31 @@ static inline int drm_panel_get_modes(struct drm_panel *panel)
 }
 
 void drm_panel_init(struct drm_panel *panel);
+
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 void drm_panel_reset_skip_enable(bool enable);
 void drm_dsi_ulps_enable(bool enable);
 void drm_dsi_ulps_suspend_enable(bool enable);
+#endif
 int drm_panel_add(struct drm_panel *panel);
 void drm_panel_remove(struct drm_panel *panel);
 
 int drm_panel_attach(struct drm_panel *panel, struct drm_connector *connector);
 int drm_panel_detach(struct drm_panel *panel);
 
-#ifdef CONFIG_OF
-struct drm_panel *of_drm_find_panel(struct device_node *np);
+int drm_panel_notifier_register(struct drm_panel *panel,
+	struct notifier_block *nb);
+int drm_panel_notifier_unregister(struct drm_panel *panel,
+	struct notifier_block *nb);
+int drm_panel_notifier_call_chain(struct drm_panel *panel,
+	unsigned long val, void *v);
+
+#if defined(CONFIG_OF) && defined(CONFIG_DRM_PANEL)
+struct drm_panel *of_drm_find_panel(const struct device_node *np);
 #else
-static inline struct drm_panel *of_drm_find_panel(struct device_node *np)
+static inline struct drm_panel *of_drm_find_panel(const struct device_node *np)
 {
-	return NULL;
+	return ERR_PTR(-ENODEV);
 }
 #endif
 

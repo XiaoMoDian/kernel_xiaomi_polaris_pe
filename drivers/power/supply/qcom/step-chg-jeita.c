@@ -1,15 +1,8 @@
-/* Copyright (c) 2017-2018 The Linux Foundation. All rights reserved.
- * Copyright (C) 2019 XiaoMi, Inc.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2017-2019 The Linux Foundation. All rights reserved.
  */
+
 #define pr_fmt(fmt) "QCOM-STEPCHG: %s: " fmt, __func__
 
 #include <linux/delay.h>
@@ -21,10 +14,11 @@
 #include <linux/pmic-voter.h>
 #include "step-chg-jeita.h"
 
-#define MAX_STEP_CHG_ENTRIES	5
 #define STEP_CHG_VOTER		"STEP_CHG_VOTER"
 #define JEITA_VOTER		"JEITA_VOTER"
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 #define DYNAMIC_FV_VOTER	"DYNAMIC_FV_VOTER"
+#endif
 
 #define is_between(left, right, value) \
 		(((left) >= (right) && (left) >= (value) \
@@ -32,62 +26,66 @@
 		|| ((left) <= (right) && (left) <= (value) \
 			&& (value) <= (right)))
 
-struct range_data {
-	int low_threshold;
-	int  high_threshold;
-	int value;
-};
-
 struct step_chg_cfg {
-	u32			psy_prop;
-	char			*prop_name;
-	int			hysteresis;
-	struct range_data	fcc_cfg[MAX_STEP_CHG_ENTRIES];
+	struct step_chg_jeita_param	param;
+	struct range_data		fcc_cfg[MAX_STEP_CHG_ENTRIES];
 };
 
 struct jeita_fcc_cfg {
-	u32			psy_prop;
-	char			*prop_name;
-	int			hysteresis;
-	struct range_data	fcc_cfg[MAX_STEP_CHG_ENTRIES];
+	struct step_chg_jeita_param	param;
+	struct range_data		fcc_cfg[MAX_STEP_CHG_ENTRIES];
 };
 
 struct jeita_fv_cfg {
-	u32			psy_prop;
-	char			*prop_name;
-	int			hysteresis;
-	struct range_data	fv_cfg[MAX_STEP_CHG_ENTRIES];
+	struct step_chg_jeita_param	param;
+	struct range_data		fv_cfg[MAX_STEP_CHG_ENTRIES];
 };
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 struct dynamic_fv_cfg {
 	char			*prop_name;
 	struct range_data	fv_cfg[MAX_STEP_CHG_ENTRIES];
 };
+#endif
 
 struct step_chg_info {
 	struct device		*dev;
 	ktime_t			step_last_update_time;
 	ktime_t			jeita_last_update_time;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	ktime_t			dynamic_fv_last_update_time;
+#endif
 	bool			step_chg_enable;
 	bool			sw_jeita_enable;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	bool			dynamic_fv_enable;
+#endif
+	bool			jeita_arb_en;
 	bool			config_is_read;
 	bool			step_chg_cfg_valid;
 	bool			sw_jeita_cfg_valid;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	bool			dynamic_fv_cfg_valid;
+#endif
 	bool			soc_based_step_chg;
+	bool			ocv_based_step_chg;
+	bool			vbat_avg_based_step_chg;
 	bool			batt_missing;
+	bool			taper_fcc;
 	int			jeita_fcc_index;
 	int			jeita_fv_index;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	int			dynamic_fv_index;
+#endif
 	int			step_index;
 	int			get_config_retry_count;
 
 	struct step_chg_cfg	*step_chg_config;
 	struct jeita_fcc_cfg	*jeita_fcc_config;
 	struct jeita_fv_cfg	*jeita_fv_config;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	struct dynamic_fv_cfg	*dynamic_fv_config;
+#endif
 
 	struct votable		*fcc_votable;
 	struct votable		*fv_votable;
@@ -95,8 +93,8 @@ struct step_chg_info {
 	struct wakeup_source	*step_chg_ws;
 	struct power_supply	*batt_psy;
 	struct power_supply	*bms_psy;
-	struct power_supply	*main_psy;
 	struct power_supply	*usb_psy;
+	struct power_supply	*dc_psy;
 	struct delayed_work	status_change_work;
 	struct delayed_work	get_config_work;
 	struct notifier_block	nb;
@@ -144,11 +142,49 @@ static bool is_usb_available(struct step_chg_info *chip)
 	return true;
 }
 
-static int read_range_data_from_node(struct device_node *node,
+static bool is_input_present(struct step_chg_info *chip)
+{
+	int rc = 0, input_present = 0;
+	union power_supply_propval pval = {0, };
+
+	if (!chip->usb_psy)
+		chip->usb_psy = power_supply_get_by_name("usb");
+	if (chip->usb_psy) {
+		rc = power_supply_get_property(chip->usb_psy,
+				POWER_SUPPLY_PROP_PRESENT, &pval);
+		if (rc < 0)
+			pr_err("Couldn't read USB Present status, rc=%d\n", rc);
+		else
+			input_present |= pval.intval;
+	}
+
+	if (!chip->dc_psy)
+		chip->dc_psy = power_supply_get_by_name("dc");
+	if (chip->dc_psy) {
+		rc = power_supply_get_property(chip->dc_psy,
+				POWER_SUPPLY_PROP_PRESENT, &pval);
+		if (rc < 0)
+			pr_err("Couldn't read DC Present status, rc=%d\n", rc);
+		else
+			input_present |= pval.intval;
+	}
+
+	if (input_present)
+		return true;
+
+	return false;
+}
+
+int read_range_data_from_node(struct device_node *node,
 		const char *prop_str, struct range_data *ranges,
-		u32 max_threshold, u32 max_value)
+		int max_threshold, u32 max_value)
 {
 	int rc = 0, i, length, per_tuple_length, tuples;
+
+	if (!node || !prop_str || !ranges) {
+		pr_err("Invalid parameters passed\n");
+		return -EINVAL;
+	}
 
 	rc = of_property_count_elems_of_size(node, prop_str, sizeof(u32));
 	if (rc < 0) {
@@ -174,7 +210,7 @@ static int read_range_data_from_node(struct device_node *node,
 	rc = of_property_read_u32_array(node, prop_str,
 			(u32 *)ranges, length);
 	if (rc) {
-		pr_err("Read %s failed, rc=%d", prop_str, rc);
+		pr_err("Read %s failed, rc=%d\n", prop_str, rc);
 		return rc;
 	}
 
@@ -210,6 +246,7 @@ clean:
 	memset(ranges, 0, tuples * sizeof(struct range_data));
 	return rc;
 }
+EXPORT_SYMBOL(read_range_data_from_node);
 
 static int get_step_chg_jeita_setting_from_profile(struct step_chg_info *chip)
 {
@@ -277,12 +314,36 @@ static int get_step_chg_jeita_setting_from_profile(struct step_chg_info *chip)
 		return rc;
 	}
 
+	chip->taper_fcc = of_property_read_bool(profile_node, "qcom,taper-fcc");
+
 	chip->soc_based_step_chg =
 		of_property_read_bool(profile_node, "qcom,soc-based-step-chg");
 	if (chip->soc_based_step_chg) {
-		chip->step_chg_config->psy_prop = POWER_SUPPLY_PROP_CAPACITY,
-		chip->step_chg_config->prop_name = "SOC";
-		chip->step_chg_config->hysteresis = 0;
+		chip->step_chg_config->param.psy_prop =
+				POWER_SUPPLY_PROP_CAPACITY;
+		chip->step_chg_config->param.prop_name = "SOC";
+		chip->step_chg_config->param.hysteresis = 0;
+	}
+
+	chip->ocv_based_step_chg =
+		of_property_read_bool(profile_node, "qcom,ocv-based-step-chg");
+	if (chip->ocv_based_step_chg) {
+		chip->step_chg_config->param.psy_prop =
+				POWER_SUPPLY_PROP_VOLTAGE_OCV;
+		chip->step_chg_config->param.prop_name = "OCV";
+		chip->step_chg_config->param.hysteresis = 0;
+		chip->step_chg_config->param.use_bms = true;
+	}
+
+	chip->vbat_avg_based_step_chg =
+				of_property_read_bool(profile_node,
+				"qcom,vbat-avg-based-step-chg");
+	if (chip->vbat_avg_based_step_chg) {
+		chip->step_chg_config->param.psy_prop =
+				POWER_SUPPLY_PROP_VOLTAGE_AVG;
+		chip->step_chg_config->param.prop_name = "VBAT_AVG";
+		chip->step_chg_config->param.hysteresis = 0;
+		chip->step_chg_config->param.use_bms = true;
 	}
 
 	chip->step_chg_cfg_valid = true;
@@ -318,6 +379,7 @@ static int get_step_chg_jeita_setting_from_profile(struct step_chg_info *chip)
 		chip->sw_jeita_cfg_valid = false;
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	chip->dynamic_fv_cfg_valid = true;
 	rc = read_range_data_from_node(profile_node,
 			"qcom,dynamic-fv-ranges",
@@ -328,6 +390,7 @@ static int get_step_chg_jeita_setting_from_profile(struct step_chg_info *chip)
 					rc);
 		chip->dynamic_fv_cfg_valid = false;
 	}
+#endif
 
 	return rc;
 }
@@ -345,7 +408,11 @@ static void get_config_work(struct work_struct *work)
 		if (rc == -ENODEV || rc == -EBUSY) {
 			if (chip->get_config_retry_count++
 					< GET_CONFIG_RETRY_COUNT) {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+				pr_err("bms_psy is not ready, retry: %d\n",
+#else
 				pr_debug("bms_psy is not ready, retry: %d\n",
+#endif
 						chip->get_config_retry_count);
 				goto reschedule;
 			}
@@ -369,11 +436,15 @@ static void get_config_work(struct work_struct *work)
 			chip->jeita_fv_config->fv_cfg[i].low_threshold,
 			chip->jeita_fv_config->fv_cfg[i].high_threshold,
 			chip->jeita_fv_config->fv_cfg[i].value);
+
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	for (i = 0; i < MAX_STEP_CHG_ENTRIES; i++)
 		pr_debug("dynamic-fv-cfg: %d(count) ~ %d(coutn), %duV\n",
 			chip->dynamic_fv_config->fv_cfg[i].low_threshold,
 			chip->dynamic_fv_config->fv_cfg[i].high_threshold,
 			chip->dynamic_fv_config->fv_cfg[i].value);
+#endif
+
 	return;
 
 reschedule:
@@ -429,13 +500,16 @@ static int get_val(struct range_data *range, int hysteresis, int current_index,
 		*val = range[*new_index].value;
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	if (threshold < range[0].low_threshold) {
-		*new_index = 0;
-		*val = range[*new_index].value;
-	} else if (threshold > range[MAX_STEP_CHG_ENTRIES - 1].low_threshold) {
-		*new_index = MAX_STEP_CHG_ENTRIES - 1;
-		*val = range[*new_index].value;
+			*new_index = 0;
+			*val = range[*new_index].value;
 	}
+	else if (threshold > range[MAX_STEP_CHG_ENTRIES - 1].low_threshold) {
+			*new_index = MAX_STEP_CHG_ENTRIES - 1;
+			*val = range[*new_index].value;
+	}
+#endif
 
 	/*
 	 * If we don't have a current_index return this
@@ -471,20 +545,64 @@ static int get_val(struct range_data *range, int hysteresis, int current_index,
 	return 0;
 }
 
+#define TAPERED_STEP_CHG_FCC_REDUCTION_STEP_MA		50000 /* 50 mA */
+static void taper_fcc_step_chg(struct step_chg_info *chip, int index,
+					int current_voltage)
+{
+	u32 current_fcc, target_fcc;
+
+	if (index < 0) {
+		pr_err("Invalid STEP CHG index\n");
+		return;
+	}
+
+	current_fcc = get_effective_result(chip->fcc_votable);
+	target_fcc = chip->step_chg_config->fcc_cfg[index].value;
+
+	if (index == 0) {
+		vote(chip->fcc_votable, STEP_CHG_VOTER, true, target_fcc);
+	} else if (current_voltage >
+		(chip->step_chg_config->fcc_cfg[index - 1].high_threshold +
+		chip->step_chg_config->param.hysteresis)) {
+		/*
+		 * Ramp down FCC in pre-configured steps till the current index
+		 * FCC configuration is reached, whenever the step charging
+		 * control parameter exceeds the high threshold of previous
+		 * step charging index configuration.
+		 */
+		vote(chip->fcc_votable, STEP_CHG_VOTER, true, max(target_fcc,
+			current_fcc - TAPERED_STEP_CHG_FCC_REDUCTION_STEP_MA));
+	} else if ((current_fcc >
+		chip->step_chg_config->fcc_cfg[index - 1].value) &&
+		(current_voltage >
+		chip->step_chg_config->fcc_cfg[index - 1].low_threshold +
+		chip->step_chg_config->param.hysteresis)) {
+		/*
+		 * In case the step charging index switch to the next higher
+		 * index without FCCs saturation for the previous index, ramp
+		 * down FCC till previous index FCC configuration is reached.
+		 */
+		vote(chip->fcc_votable, STEP_CHG_VOTER, true,
+			max(chip->step_chg_config->fcc_cfg[index - 1].value,
+			current_fcc - TAPERED_STEP_CHG_FCC_REDUCTION_STEP_MA));
+	}
+}
+
 static int handle_step_chg_config(struct step_chg_info *chip)
 {
 	union power_supply_propval pval = {0, };
-	int rc = 0, fcc_ua = 0;
+	int rc = 0, fcc_ua = 0, current_index;
 	u64 elapsed_us;
 
 	elapsed_us = ktime_us_delta(ktime_get(), chip->step_last_update_time);
+	/* skip processing, event too early */
 	if (elapsed_us < STEP_CHG_HYSTERISIS_DELAY_US)
-		goto reschedule;
+		return 0;
 
 	rc = power_supply_get_property(chip->batt_psy,
 		POWER_SUPPLY_PROP_STEP_CHARGING_ENABLED, &pval);
 	if (rc < 0)
-		chip->step_chg_enable = 0;
+		chip->step_chg_enable = false;
 	else
 		chip->step_chg_enable = pval.intval;
 
@@ -494,16 +612,22 @@ static int handle_step_chg_config(struct step_chg_info *chip)
 		goto update_time;
 	}
 
-	rc = power_supply_get_property(chip->batt_psy,
-			chip->step_chg_config->psy_prop, &pval);
+	if (chip->step_chg_config->param.use_bms)
+		rc = power_supply_get_property(chip->bms_psy,
+				chip->step_chg_config->param.psy_prop, &pval);
+	else
+		rc = power_supply_get_property(chip->batt_psy,
+				chip->step_chg_config->param.psy_prop, &pval);
+
 	if (rc < 0) {
 		pr_err("Couldn't read %s property rc=%d\n",
-			chip->step_chg_config->prop_name, rc);
+			chip->step_chg_config->param.prop_name, rc);
 		return rc;
 	}
 
+	current_index = chip->step_index;
 	rc = get_val(chip->step_chg_config->fcc_cfg,
-			chip->step_chg_config->hysteresis,
+			chip->step_chg_config->param.hysteresis,
 			chip->step_index,
 			pval.intval,
 			&chip->step_index,
@@ -515,26 +639,37 @@ static int handle_step_chg_config(struct step_chg_info *chip)
 		goto update_time;
 	}
 
+	/* Do not drop step-chg index, if input supply is present */
+	if (is_input_present(chip)) {
+		if (chip->step_index < current_index)
+			chip->step_index = current_index;
+	} else {
+		chip->step_index = 0;
+	}
+
 	if (!chip->fcc_votable)
 		chip->fcc_votable = find_votable("FCC");
 	if (!chip->fcc_votable)
 		return -EINVAL;
 
-	vote(chip->fcc_votable, STEP_CHG_VOTER, true, fcc_ua);
+	if (chip->taper_fcc) {
+		taper_fcc_step_chg(chip, chip->step_index, pval.intval);
+	} else {
+		fcc_ua = chip->step_chg_config->fcc_cfg[chip->step_index].value;
+		vote(chip->fcc_votable, STEP_CHG_VOTER, true, fcc_ua);
+	}
 
-	pr_debug("%s = %d Step-FCC = %duA\n",
-		chip->step_chg_config->prop_name, pval.intval, fcc_ua);
+	pr_debug("%s = %d Step-FCC = %duA taper-fcc: %d\n",
+		chip->step_chg_config->param.prop_name, pval.intval,
+		get_client_vote(chip->fcc_votable, STEP_CHG_VOTER),
+		chip->taper_fcc);
 
 update_time:
 	chip->step_last_update_time = ktime_get();
 	return 0;
-
-reschedule:
-	/* reschedule 1000uS after the remaining time */
-	return (STEP_CHG_HYSTERISIS_DELAY_US - elapsed_us + 1000);
 }
 
-#define JEITA_SUSPEND_HYST_UV		50000
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static int handle_dynamic_fv(struct step_chg_info *chip)
 {
 	union power_supply_propval pval = {0, };
@@ -614,8 +749,9 @@ reschedule:
 	/* reschedule 1000uS after the remaining time */
 	return (STEP_CHG_HYSTERISIS_DELAY_US - elapsed_us + 1000);
 }
+#endif
 
-
+#define JEITA_SUSPEND_HYST_UV		50000
 static int handle_jeita(struct step_chg_info *chip)
 {
 	union power_supply_propval pval = {0, };
@@ -625,7 +761,7 @@ static int handle_jeita(struct step_chg_info *chip)
 	rc = power_supply_get_property(chip->batt_psy,
 		POWER_SUPPLY_PROP_SW_JEITA_ENABLED, &pval);
 	if (rc < 0)
-		chip->sw_jeita_enable = 0;
+		chip->sw_jeita_enable = false;
 	else
 		chip->sw_jeita_enable = pval.intval;
 
@@ -640,19 +776,25 @@ static int handle_jeita(struct step_chg_info *chip)
 	}
 
 	elapsed_us = ktime_us_delta(ktime_get(), chip->jeita_last_update_time);
+	/* skip processing, event too early */
 	if (elapsed_us < STEP_CHG_HYSTERISIS_DELAY_US)
-		goto reschedule;
+		return 0;
 
-	rc = power_supply_get_property(chip->batt_psy,
-			chip->jeita_fcc_config->psy_prop, &pval);
+	if (chip->jeita_fcc_config->param.use_bms)
+		rc = power_supply_get_property(chip->bms_psy,
+				chip->jeita_fcc_config->param.psy_prop, &pval);
+	else
+		rc = power_supply_get_property(chip->batt_psy,
+				chip->jeita_fcc_config->param.psy_prop, &pval);
+
 	if (rc < 0) {
 		pr_err("Couldn't read %s property rc=%d\n",
-				chip->jeita_fcc_config->prop_name, rc);
+				chip->jeita_fcc_config->param.prop_name, rc);
 		return rc;
 	}
 
 	rc = get_val(chip->jeita_fcc_config->fcc_cfg,
-			chip->jeita_fcc_config->hysteresis,
+			chip->jeita_fcc_config->param.hysteresis,
 			chip->jeita_fcc_index,
 			pval.intval,
 			&chip->jeita_fcc_index,
@@ -669,7 +811,7 @@ static int handle_jeita(struct step_chg_info *chip)
 	vote(chip->fcc_votable, JEITA_VOTER, fcc_ua ? true : false, fcc_ua);
 
 	rc = get_val(chip->jeita_fv_config->fv_cfg,
-			chip->jeita_fv_config->hysteresis,
+			chip->jeita_fv_config->param.hysteresis,
 			chip->jeita_fv_index,
 			pval.intval,
 			&chip->jeita_fv_index,
@@ -702,7 +844,7 @@ static int handle_jeita(struct step_chg_info *chip)
 	 * Suspend USB input path if battery voltage is above
 	 * JEITA VFLOAT threshold.
 	 */
-	if (fv_uv > 0) {
+	if (chip->jeita_arb_en && fv_uv > 0) {
 		rc = power_supply_get_property(chip->batt_psy,
 				POWER_SUPPLY_PROP_VOLTAGE_NOW, &pval);
 		if (!rc && (pval.intval > fv_uv))
@@ -717,16 +859,7 @@ set_jeita_fv:
 update_time:
 	chip->jeita_last_update_time = ktime_get();
 
-	if (!chip->main_psy)
-		chip->main_psy = power_supply_get_by_name("main");
-	if (chip->main_psy)
-		power_supply_changed(chip->main_psy);
-
 	return 0;
-
-reschedule:
-	/* reschedule 1000uS after the remaining time */
-	return (STEP_CHG_HYSTERISIS_DELAY_US - elapsed_us + 1000);
 }
 
 static int handle_battery_insertion(struct step_chg_info *chip)
@@ -748,7 +881,9 @@ static int handle_battery_insertion(struct step_chg_info *chip)
 		if (chip->batt_missing) {
 			chip->step_chg_cfg_valid = false;
 			chip->sw_jeita_cfg_valid = false;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 			chip->dynamic_fv_cfg_valid = false;
+#endif
 			chip->get_config_retry_count = 0;
 		} else {
 			/*
@@ -768,33 +903,30 @@ static void status_change_work(struct work_struct *work)
 	struct step_chg_info *chip = container_of(work,
 			struct step_chg_info, status_change_work.work);
 	int rc = 0;
-	int reschedule_us;
-	int reschedule_jeita_work_us = 0;
-	int reschedule_step_work_us = 0;
 	union power_supply_propval prop = {0, };
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	int reschedule_dynamic_fv_work_us = 0;
+#endif
 
-	if (!is_batt_available(chip))
+	if (!is_batt_available(chip) || !is_bms_available(chip))
 		goto exit_work;
 
 	handle_battery_insertion(chip);
 
 	/* skip elapsed_us debounce for handling battery temperature */
 	rc = handle_jeita(chip);
-	if (rc > 0)
-		reschedule_jeita_work_us = rc;
-	else if (rc < 0)
-		pr_err("Couldn't handle sw dynamic fv rc = %d\n", rc);
+	if (rc < 0)
+		pr_err("Couldn't handle sw jeita rc = %d\n", rc);
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	rc = handle_dynamic_fv(chip);
 	if (rc > 0)
 		reschedule_dynamic_fv_work_us = rc;
 	else if (rc < 0)
-		pr_err("Couldn't handle sw  rc = %d\n", rc);
+		pr_err("Couldn't handle sw rc = %d\n", rc);
+#endif
 
 	rc = handle_step_chg_config(chip);
-	if (rc > 0)
-		reschedule_step_work_us = rc;
 	if (rc < 0)
 		pr_err("Couldn't handle step rc = %d\n", rc);
 
@@ -809,15 +941,6 @@ static void status_change_work(struct work_struct *work)
 						false, 0);
 		}
 	}
-
-	reschedule_us = min(reschedule_jeita_work_us, reschedule_step_work_us);
-	reschedule_us = min(reschedule_dynamic_fv_work_us, reschedule_us);
-	if (reschedule_us == 0)
-		goto exit_work;
-	else
-		schedule_delayed_work(&chip->status_change_work,
-				usecs_to_jiffies(reschedule_us));
-	return;
 
 exit_work:
 	__pm_relax(chip->step_chg_ws);
@@ -863,7 +986,7 @@ static int step_chg_register_notifier(struct step_chg_info *chip)
 }
 
 int qcom_step_chg_init(struct device *dev,
-		bool step_chg_enable, bool sw_jeita_enable)
+		bool step_chg_enable, bool sw_jeita_enable, bool jeita_arb_en)
 {
 	int rc;
 	struct step_chg_info *chip;
@@ -877,44 +1000,61 @@ int qcom_step_chg_init(struct device *dev,
 	if (!chip)
 		return -ENOMEM;
 
-	chip->step_chg_ws = wakeup_source_register("qcom-step-chg");
+	chip->step_chg_ws = wakeup_source_register(dev, "qcom-step-chg");
 	if (!chip->step_chg_ws)
 		return -EINVAL;
 
 	chip->dev = dev;
 	chip->step_chg_enable = step_chg_enable;
 	chip->sw_jeita_enable = sw_jeita_enable;
+	chip->jeita_arb_en = jeita_arb_en;
 	chip->step_index = -EINVAL;
 	chip->jeita_fcc_index = -EINVAL;
 	chip->jeita_fv_index = -EINVAL;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	chip->dynamic_fv_index = -EINVAL;
+#endif
 
 	chip->step_chg_config = devm_kzalloc(dev,
 			sizeof(struct step_chg_cfg), GFP_KERNEL);
 	if (!chip->step_chg_config)
 		return -ENOMEM;
 
-	chip->step_chg_config->psy_prop = POWER_SUPPLY_PROP_VOLTAGE_NOW;
-	chip->step_chg_config->prop_name = "VBATT";
-	chip->step_chg_config->hysteresis = 100000;
+	chip->step_chg_config->param.psy_prop = POWER_SUPPLY_PROP_VOLTAGE_NOW;
+	chip->step_chg_config->param.prop_name = "VBATT";
+	chip->step_chg_config->param.hysteresis = 100000;
 
 	chip->jeita_fcc_config = devm_kzalloc(dev,
 			sizeof(struct jeita_fcc_cfg), GFP_KERNEL);
 	chip->jeita_fv_config = devm_kzalloc(dev,
 			sizeof(struct jeita_fv_cfg), GFP_KERNEL);
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	chip->dynamic_fv_config = devm_kzalloc(dev,
 			sizeof(struct dynamic_fv_cfg), GFP_KERNEL);
 	if (!chip->jeita_fcc_config || !chip->jeita_fv_config || !chip->dynamic_fv_config)
+#else
+	if (!chip->jeita_fcc_config || !chip->jeita_fv_config)
+#endif
 		return -ENOMEM;
 
-	chip->jeita_fcc_config->psy_prop = POWER_SUPPLY_PROP_TEMP;
-	chip->jeita_fcc_config->prop_name = "BATT_TEMP";
-	chip->jeita_fcc_config->hysteresis = 5;
-	chip->jeita_fv_config->psy_prop = POWER_SUPPLY_PROP_TEMP;
-	chip->jeita_fv_config->prop_name = "BATT_TEMP";
-	chip->jeita_fv_config->hysteresis = 5;
+	chip->jeita_fcc_config->param.psy_prop = POWER_SUPPLY_PROP_TEMP;
+	chip->jeita_fcc_config->param.prop_name = "BATT_TEMP";
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+	chip->jeita_fcc_config->param.hysteresis = 5;
+#else
+	chip->jeita_fcc_config->param.hysteresis = 10;
+#endif
+	chip->jeita_fv_config->param.psy_prop = POWER_SUPPLY_PROP_TEMP;
+	chip->jeita_fv_config->param.prop_name = "BATT_TEMP";
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+	chip->jeita_fv_config->param.hysteresis = 5;
+#else
+	chip->jeita_fv_config->param.hysteresis = 10;
+#endif
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	chip->dynamic_fv_config->prop_name = "BATT_CYCLE_COUNT";
+#endif
 
 	INIT_DELAYED_WORK(&chip->status_change_work, status_change_work);
 	INIT_DELAYED_WORK(&chip->get_config_work, get_config_work);

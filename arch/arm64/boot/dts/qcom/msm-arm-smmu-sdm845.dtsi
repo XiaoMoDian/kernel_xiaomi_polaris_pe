@@ -1,13 +1,6 @@
-/* Copyright (c) 2016-2018, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2016-2018, The Linux Foundation. All rights reserved.
  */
 
 #include <dt-bindings/interrupt-controller/arm-gic.h>
@@ -323,6 +316,7 @@
 		 * anyways, so using a dummy value is ok.
 		 */
 		iommus = <&kgsl_smmu 0x7>;
+		qcom,iommu-dma = "disabled";
 	};
 
 	apps_iommu_test_device {
@@ -332,6 +326,7 @@
 		 * the apps_smmu device.
 		 */
 		iommus = <&apps_smmu 0x20 0>;
+		qcom,iommu-dma = "disabled";
 	};
 
 	apps_iommu_coherent_test_device {
@@ -341,6 +336,7 @@
 		 * the apps_smmu device.
 		 */
 		iommus = <&apps_smmu 0x20 0>;
+		qcom,iommu-dma = "disabled";
 		dma-coherent;
 	};
 };
@@ -361,4 +357,5 @@
 			<0x10a5 0x8 0x103>;
 	qcom,mmu500-errata-1 =	<0x800 0x3ff>,
 				<0xc00 0x3ff>;
+	hwlocks = <&tcsr_mutex 6>;
 };

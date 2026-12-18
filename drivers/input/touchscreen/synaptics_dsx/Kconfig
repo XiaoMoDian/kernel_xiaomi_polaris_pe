@@ -3,7 +3,6 @@
 #
 menuconfig TOUCHSCREEN_SYNAPTICS_DSX
 	bool "Synaptics DSX touchscreen"
-	default y
 	help
 	  Say Y here if you have a Synaptics DSX touchscreen connected
 	  to your system.
@@ -134,5 +133,16 @@ config TOUCHSCREEN_SYNAPTICS_DSX_DEBUG
 
 	  To compile this driver as a module, choose M here: the
 	  module will be called synaptics_dsx_debug.
+
+config SECURE_TOUCH_SYNAPTICS_DSX
+	bool "Synaptics Secure Touch"
+	depends on TOUCHSCREEN_SYNAPTICS_DSX_I2C
+	help
+	  Say Y here to enable Secure Touch in supported driver.
+		
+	  If unsure, say N.
+	
+	  To compile the supported driver with Secure Touch enabled,
+	  choose M here.
 
 endif

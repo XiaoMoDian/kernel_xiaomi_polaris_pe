@@ -34,7 +34,7 @@ int jfs_fsync(struct file *file, loff_t start, loff_t end, int datasync)
 	struct inode *inode = file->f_mapping->host;
 	int rc = 0;
 
-	rc = filemap_write_and_wait_range(inode->i_mapping, start, end);
+	rc = file_write_and_wait_range(file, start, end);
 	if (rc)
 		return rc;
 
@@ -56,6 +56,9 @@ int jfs_fsync(struct file *file, loff_t start, loff_t end, int datasync)
 static int jfs_open(struct inode *inode, struct file *file)
 {
 	int rc;
+
+	if (S_ISREG(inode->i_mode) && inode->i_size < 0)
+		return -EIO;
 
 	if ((rc = dquot_file_open(inode, file)))
 		return rc;

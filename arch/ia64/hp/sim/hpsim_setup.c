@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Platform dependent support for HP simulator.
  *
@@ -19,7 +20,7 @@
 #include <asm/irq.h>
 #include <asm/pal.h>
 #include <asm/machvec.h>
-#include <asm/pgtable.h>
+#include <linux/pgtable.h>
 #include <asm/sal.h>
 #include <asm/hpsim.h>
 

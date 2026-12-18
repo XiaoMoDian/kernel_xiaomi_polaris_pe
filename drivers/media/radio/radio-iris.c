@@ -1,13 +1,6 @@
-/* Copyright (c) 2011-2015, The Linux Foundation. All rights reserved
- *
- * program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2011-2015, The Linux Foundation. All rights reserved
  */
 
 #define DRIVER_NAME "radio-iris"
@@ -1046,7 +1039,7 @@ static int hci_fm_cancel_search_req(struct radio_hci_dev *hdev,
 static int hci_fm_rds_grp_mask_req(struct radio_hci_dev *hdev,
 		unsigned long param)
 {
-	 __u16 opcode = 0;
+	__u16 opcode = 0;
 
 	struct hci_fm_rds_grp_req *fm_grp_mask =
 		(struct hci_fm_rds_grp_req *)param;
@@ -5678,7 +5671,7 @@ static const struct of_device_id iris_fm_match[] = {
 static struct platform_driver iris_driver = {
 	.probe	= iris_probe,
 	.driver = {
-		.owner  = THIS_MODULE,
+		//.owner  = THIS_MODULE,
 		.name   = "iris_fm",
 		.of_match_table = iris_fm_match,
 	},

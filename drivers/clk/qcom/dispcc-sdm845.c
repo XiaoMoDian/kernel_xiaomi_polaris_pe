@@ -1,14 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (c) 2017-2018, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
  */
 
 #define pr_fmt(fmt) "clk: %s: " fmt, __func__
@@ -80,8 +72,8 @@ static const struct parent_map disp_cc_parent_map_1[] = {
 
 static const char * const disp_cc_parent_names_1[] = {
 	"bi_tcxo",
-	"dp_link_clk_divsel_ten",
-	"dp_vco_divided_clk_src_mux",
+	"dp_phy_pll_link_clk",
+	"dp_phy_pll_vco_div_clk",
 	"core_bi_pll_test_se",
 };
 
@@ -130,27 +122,27 @@ static struct pll_vco fabia_vco[] = {
 	{ 125000000, 1000000000, 1 },
 };
 
-static const struct pll_config disp_cc_pll0_config = {
+static const struct alpha_pll_config disp_cc_pll0_config = {
 	.l = 0x15,
-	.frac = 0x7c00,
+	.alpha = 0x7c00,
 };
 
-static const struct pll_config disp_cc_pll0_config_v2 = {
+static const struct alpha_pll_config disp_cc_pll0_config_v2 = {
 	.l = 0x2c,
-	.frac = 0xcaaa,
+	.alpha = 0xcaaa,
 };
 
 static struct clk_alpha_pll disp_cc_pll0 = {
 	.offset = 0x0,
 	.vco_table = fabia_vco,
 	.num_vco = ARRAY_SIZE(fabia_vco),
-	.type = FABIA_PLL,
+	.regs = clk_alpha_pll_regs[CLK_ALPHA_PLL_TYPE_FABIA],
 	.clkr = {
 		.hw.init = &(struct clk_init_data){
 			.name = "disp_cc_pll0",
 			.parent_names = (const char *[]){ "bi_tcxo" },
 			.num_parents = 1,
-			.ops = &clk_fabia_pll_ops,
+			.ops = &clk_alpha_pll_fabia_ops,
 			VDD_CX_FMAX_MAP4(
 				MIN, 615000000,
 				LOW, 1066000000,
@@ -1105,6 +1097,9 @@ static int disp_cc_sdm845_fixup(struct platform_device *pdev,
 		disp_cc_sdm845_fixup_sdm845v2(regmap);
 	else if (!strcmp(compat, "qcom,dispcc-sdm670"))
 		disp_cc_sdm845_fixup_sdm670(regmap);
+	else
+		clk_fabia_pll_configure(&disp_cc_pll0, regmap,
+					&disp_cc_pll0_config);
 
 	return 0;
 }
@@ -1128,14 +1123,12 @@ static int disp_cc_sdm845_probe(struct platform_device *pdev)
 		return PTR_ERR(vdd_cx.regulator[0]);
 	}
 
-	clk_fabia_pll_configure(&disp_cc_pll0, regmap, &disp_cc_pll0_config);
-
-	/* Enable clock gating for DSI and MDP clocks */
-	regmap_update_bits(regmap, DISP_CC_MISC_CMD, 0x7f0, 0x7f0);
-
 	ret = disp_cc_sdm845_fixup(pdev, regmap);
 	if (ret)
 		return ret;
+
+	/* Enable clock gating for DSI and MDP clocks */
+	regmap_update_bits(regmap, DISP_CC_MISC_CMD, 0x10, 0x10);
 
 	ret = qcom_cc_really_probe(pdev, &disp_cc_sdm845_desc, regmap);
 	if (ret) {

@@ -1,6 +1,7 @@
 /*
 ** =============================================================================
 ** Copyright (c) 2016  Texas Instruments Inc.
+** Copyright (C) 2019 XiaoMi, Inc.
 **
 ** This program is free software; you can redistribute it and/or modify it under
 ** the terms of the GNU General Public License as published by the Free Software
@@ -353,6 +354,7 @@ static int tas2559_dev_bulk_read(struct tas2559_priv *pTAS2559,
 {
 	int nResult = 0;
 	unsigned char reg = 0;
+	int i;
 
 	mutex_lock(&pTAS2559->dev_lock);
 
@@ -372,19 +374,40 @@ static int tas2559_dev_bulk_read(struct tas2559_priv *pTAS2559,
 					   TAS2559_BOOK_ID(nRegister), TAS2559_PAGE_ID(nRegister));
 
 	if (nResult >= 0) {
-		reg = TAS2559_PAGE_REG(nRegister);
+		#define STRIDE 4
+		/* Read chunk bytes defined by STRIDE */
+		for (i = 0; i < (nLength / STRIDE); i++) {
+			reg = TAS2559_PAGE_REG(nRegister);
 
-		if (chn == DevA)
-			nResult = tas2559_i2c_bulkread_device(pTAS2559,
+		    if (chn == DevA)
+			    nResult = tas2559_i2c_bulkread_device(pTAS2559,
 							      pTAS2559->mnDevAAddr, reg, pData, nLength);
-		else
-			if (chn == DevB)
-				nResult = tas2559_i2c_bulkread_device(pTAS2559,
+		    else
+			    if (chn == DevB)
+				    nResult = tas2559_i2c_bulkread_device(pTAS2559,
 								      pTAS2559->mnDevBAddr, reg, pData, nLength);
-			else {
-				dev_err(pTAS2559->dev, "%s, chn ERROR %d\n", __func__, chn);
-				nResult = -EINVAL;
-			}
+			    else {
+				    dev_err(pTAS2559->dev, "%s, chn ERROR %d\n", __func__, chn);
+				    nResult = -EINVAL;
+			    }
+		}
+
+		/* Read remaining bytes */
+		if ((nLength % STRIDE) != 0) {
+			reg = TAS2559_PAGE_REG(nRegister);
+
+		    if (chn == DevA)
+			    nResult = tas2559_i2c_bulkread_device(pTAS2559,
+							      pTAS2559->mnDevAAddr, reg, pData, nLength);
+		    else
+			    if (chn == DevB)
+				    nResult = tas2559_i2c_bulkread_device(pTAS2559,
+								      pTAS2559->mnDevBAddr, reg, pData, nLength);
+			    else {
+				    dev_err(pTAS2559->dev, "%s, chn ERROR %d\n", __func__, chn);
+				    nResult = -EINVAL;
+			    }
+		}
 	}
 
 end:
@@ -915,7 +938,7 @@ static void timer_work_routine(struct work_struct *work)
 			dev_dbg(pTAS2559->dev, "check : avg=%d\n", nAvg);
 
 			if (nAvg < -6) {
-				/* if Die temperature is below -6 degree C */
+				/* if Die temperature is below -6 degree C  */
 				if (pTAS2559->mnDevCurrentGain != LOW_TEMPERATURE_GAIN) {
 					nResult = tas2559_set_DAC_gain(pTAS2559, DevBoth, LOW_TEMPERATURE_GAIN);
 

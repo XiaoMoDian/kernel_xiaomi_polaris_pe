@@ -1,14 +1,5 @@
-/* Copyright (c) 2016-2019 The Linux Foundation. All rights reserved.
- * Copyright (C) 2019 XiaoMi, Inc.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/* Copyright (c) 2016-2017,2019-2020, The Linux Foundation. All rights reserved.
  */
 
 #include <linux/debugfs.h>
@@ -37,21 +28,33 @@ static struct smb_params v1_params = {
 		.name	= "fast charge current",
 		.reg	= FAST_CHARGE_CURRENT_CFG_REG,
 		.min_u	= 0,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		.max_u	= 3300000,
+#else
+		.max_u	= 4500000,
+#endif
 		.step_u	= 25000,
 	},
 	.fv			= {
 		.name	= "float voltage",
 		.reg	= FLOAT_VOLTAGE_CFG_REG,
 		.min_u	= 3487500,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		.max_u	= 4400000,
+#else
+		.max_u	= 4920000,
+#endif
 		.step_u	= 7500,
 	},
 	.usb_icl		= {
 		.name	= "usb input current limit",
 		.reg	= USBIN_CURRENT_LIMIT_CFG_REG,
 		.min_u	= 0,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		.max_u	= 3000000,
+#else
+		.max_u	= 4800000,
+#endif
 		.step_u	= 25000,
 	},
 	.icl_stat		= {
@@ -65,7 +68,11 @@ static struct smb_params v1_params = {
 		.name	= "usb otg current limit",
 		.reg	= OTG_CURRENT_LIMIT_CFG_REG,
 		.min_u	= 250000,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		.max_u	= 1500000,
+#else
+		.max_u	= 2000000,
+#endif
 		.step_u	= 250000,
 	},
 	.dc_icl			= {
@@ -121,9 +128,14 @@ static struct smb_params v1_params = {
 		.name	= "jeita fcc reduction",
 		.reg	= JEITA_CCCOMP_CFG_REG,
 		.min_u	= 0,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		.max_u	= 3000000,
+#else
+		.max_u	= 1575000,
+#endif
 		.step_u	= 25000,
 	},
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	.jeita_fv_comp		= {
 		.name	= "jeita fv reduction",
 		.reg	= JEITA_FVCOMP_CFG_REG,
@@ -131,6 +143,7 @@ static struct smb_params v1_params = {
 		.max_u	= 472500,
 		.step_u	= 7500,
 	},
+#endif
 	.freq_buck		= {
 		.name	= "buck switching frequency",
 		.reg	= CFG_BUCKBOOST_FREQ_SELECT_BUCK_REG,
@@ -174,9 +187,11 @@ struct smb_dt_props {
 	struct	device_node *revid_dev_node;
 	int	float_option;
 	int	chg_inhibit_thr_mv;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	int	jeita_cool_cc_delta;
 	int	jeita_hot_cc_delta;
 	int	jeita_low_cc_delta;
+#endif
 	bool	no_battery;
 	bool	hvdcp_disable;
 	bool	auto_recharge_soc;
@@ -191,32 +206,93 @@ struct smb2 {
 	bool			bad_part;
 };
 
+#ifdef CONFIG_MACH_XIAOMI_SDM845
+static int __debug_mask = PR_OEM | PR_MISC;
+#else
 static int __debug_mask;
-module_param_named(
-	debug_mask, __debug_mask, int, 0600
-);
+#endif
 
 static int __weak_chg_icl_ua = 500000;
-module_param_named(
-	weak_chg_icl_ua, __weak_chg_icl_ua, int, 0600);
+static ssize_t weak_chg_icl_ua_show(struct device *dev, struct device_attribute
+				     *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", __weak_chg_icl_ua);
+}
+
+static ssize_t weak_chg_icl_ua_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	int val;
+
+	if (kstrtos32(buf, 0, &val))
+		return -EINVAL;
+
+	__weak_chg_icl_ua = val;
+
+	return count;
+}
+static DEVICE_ATTR_RW(weak_chg_icl_ua);
 
 static int __try_sink_enabled = 1;
-module_param_named(
-	try_sink_enabled, __try_sink_enabled, int, 0600
-);
+static ssize_t try_sink_enabled_show(struct device *dev, struct device_attribute
+				     *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", __try_sink_enabled);
+}
+
+static ssize_t try_sink_enabled_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	int val;
+
+	if (kstrtos32(buf, 0, &val))
+		return -EINVAL;
+
+	__try_sink_enabled = val;
+
+	return count;
+}
+static DEVICE_ATTR_RW(try_sink_enabled);
 
 static int __audio_headset_drp_wait_ms = 100;
-module_param_named(
-	audio_headset_drp_wait_ms, __audio_headset_drp_wait_ms, int, 0600
-);
+static ssize_t audio_headset_drp_wait_ms_show(struct device *dev,
+				struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", __audio_headset_drp_wait_ms);
+}
+
+static ssize_t audio_headset_drp_wait_ms_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t count)
+{
+	int val;
+
+	if (kstrtos32(buf, 0, &val))
+		return -EINVAL;
+
+	__audio_headset_drp_wait_ms = val;
+
+	return count;
+}
+static DEVICE_ATTR_RW(audio_headset_drp_wait_ms);
+
+static struct attribute *smb2_attrs[] = {
+	&dev_attr_weak_chg_icl_ua.attr,
+	&dev_attr_try_sink_enabled.attr,
+	&dev_attr_audio_headset_drp_wait_ms.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(smb2);
+
 
 #define MICRO_1P5A		1500000
 #define MICRO_P1A		100000
 #define OTG_DEFAULT_DEGLITCH_TIME_MS	50
-#define MAX_DCP_ICL_UA  		1800000
-#define DEFAULT_CRITICAL_JEITA_CCOMP 	2975000
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+#define MAX_DCP_ICL_UA  1800000
+#define DEFAULT_CRITICAL_JEITA_CCOMP 2975000
 #define JEITA_SOFT_HOT_CC_COMP		1600000
 #define JEITA_SOFT_COOL_CC_COMP		2225000
+#endif
 #define MIN_WD_BARK_TIME		16
 #define DEFAULT_WD_BARK_TIME		64
 #define BITE_WDOG_TIMEOUT_8S		0x3
@@ -242,6 +318,7 @@ static int smb2_parse_dt(struct smb2 *chip)
 	chg->sw_jeita_enabled = of_property_read_bool(node,
 				"qcom,sw-jeita-enable");
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	chg->wireless_charging_flag = of_property_read_bool(node,
 				"qcom,wireless-flag");
 
@@ -253,6 +330,7 @@ static int smb2_parse_dt(struct smb2 *chip)
 
 	chg->dynamic_fv_enabled = of_property_read_bool(node,
 				"qcom,dynamic-fv-enable");
+#endif
 
 	rc = of_property_read_u32(node, "qcom,wd-bark-time-secs",
 					&chip->dt.wd_bark_time);
@@ -313,7 +391,7 @@ static int smb2_parse_dt(struct smb2 *chip)
 	if (rc < 0)
 		chip->dt.wipower_max_uw = -EINVAL;
 
-#ifdef CONFIG_THERMAL
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_THERMAL)
 	if (of_find_property(node, "qcom,thermal-mitigation-dcp", &byte_len)) {
 		chg->thermal_mitigation_dcp = devm_kzalloc(chg->dev, byte_len,
 			GFP_KERNEL);
@@ -408,7 +486,6 @@ static int smb2_parse_dt(struct smb2 *chip)
 			return rc;
 		}
 	}
-
 #else
 	if (of_find_property(node, "qcom,thermal-mitigation", &byte_len)) {
 		chg->thermal_mitigation = devm_kzalloc(chg->dev, byte_len,
@@ -463,6 +540,7 @@ static int smb2_parse_dt(struct smb2 *chip)
 	if (rc < 0)
 		chg->otg_delay_ms = OTG_DEFAULT_DEGLITCH_TIME_MS;
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	rc = of_property_read_u32(node, "qcom,fcc-low-temp-delta",
 				&chip->dt.jeita_low_cc_delta);
 	if (rc < 0)
@@ -480,6 +558,7 @@ static int smb2_parse_dt(struct smb2 *chip)
 	if (rc < 0)
 		chip->dt.jeita_cool_cc_delta = JEITA_SOFT_COOL_CC_COMP;
 	chg->jeita_ccomp_cool_delta = chip->dt.jeita_cool_cc_delta;
+#endif
 
 	chg->disable_stat_sw_override = of_property_read_bool(node,
 					"qcom,disable-stat-sw-override");
@@ -503,13 +582,16 @@ static enum power_supply_property smb2_usb_props[] = {
 	POWER_SUPPLY_PROP_VOLTAGE_MAX,
 	POWER_SUPPLY_PROP_VOLTAGE_MAX_DESIGN,
 	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_QUICK_CHARGE_TYPE,
+#endif
 	POWER_SUPPLY_PROP_PD_CURRENT_MAX,
 	POWER_SUPPLY_PROP_CURRENT_MAX,
 	POWER_SUPPLY_PROP_TYPE,
 	POWER_SUPPLY_PROP_TYPEC_MODE,
 	POWER_SUPPLY_PROP_TYPEC_POWER_ROLE,
 	POWER_SUPPLY_PROP_TYPEC_CC_ORIENTATION,
+	POWER_SUPPLY_PROP_TYPEC_SRC_RP,
 	POWER_SUPPLY_PROP_PD_ALLOWED,
 	POWER_SUPPLY_PROP_PD_ACTIVE,
 	POWER_SUPPLY_PROP_INPUT_CURRENT_SETTLED,
@@ -519,14 +601,18 @@ static enum power_supply_property smb2_usb_props[] = {
 	POWER_SUPPLY_PROP_CTM_CURRENT_MAX,
 	POWER_SUPPLY_PROP_HW_CURRENT_MAX,
 	POWER_SUPPLY_PROP_REAL_TYPE,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_HVDCP3_TYPE,
+#endif
 	POWER_SUPPLY_PROP_PR_SWAP,
 	POWER_SUPPLY_PROP_PD_VOLTAGE_MAX,
 	POWER_SUPPLY_PROP_PD_VOLTAGE_MIN,
 	POWER_SUPPLY_PROP_SDP_CURRENT_MAX,
 	POWER_SUPPLY_PROP_CONNECTOR_TYPE,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_RERUN_APSD,
 	POWER_SUPPLY_PROP_TYPE_RECHECK,
+#endif
 	POWER_SUPPLY_PROP_MOISTURE_DETECTED,
 };
 
@@ -546,10 +632,12 @@ static int smb2_usb_get_prop(struct power_supply *psy,
 			rc = smblib_get_prop_usb_present(chg, val);
 		break;
 	case POWER_SUPPLY_PROP_ONLINE:
-		if (chg->report_usb_absent) {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+		if (chg->report_usb_absent){
 			val->intval = 0;
 			break;
 		}
+#endif
 
 		rc = smblib_get_prop_usb_online(chg, val);
 		if (!val->intval)
@@ -588,15 +676,20 @@ static int smb2_usb_get_prop(struct power_supply *psy,
 		else
 			val->intval = chg->real_charger_type;
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_HVDCP3_TYPE:
-		if (chg->real_charger_type == POWER_SUPPLY_TYPE_USB_HVDCP_3)
+		if (chg->real_charger_type == POWER_SUPPLY_TYPE_USB_HVDCP_3) {
 			val->intval = HVDCP3_CLASSA_18W;
-		else
+			pr_debug("SMB2: HVDCP3_TYPE - HVDCP3 Class A 18W\n");
+		} else {
 			val->intval = HVDCP3_NONE;
+			pr_debug("SMB2: HVDCP3_TYPE - NONE\n");
+		}
 		break;
 	case POWER_SUPPLY_PROP_QUICK_CHARGE_TYPE:
 		val->intval = smblib_get_quick_charge_type(chg);
 		break;
+#endif
 	case POWER_SUPPLY_PROP_TYPEC_MODE:
 		if (chg->connector_type == POWER_SUPPLY_CONNECTOR_MICRO_USB)
 			val->intval = POWER_SUPPLY_TYPEC_NONE;
@@ -616,6 +709,9 @@ static int smb2_usb_get_prop(struct power_supply *psy,
 			val->intval = 0;
 		else
 			rc = smblib_get_prop_typec_cc_orientation(chg, val);
+		break;
+	case POWER_SUPPLY_PROP_TYPEC_SRC_RP:
+		rc = smblib_get_prop_typec_select_rp(chg, val);
 		break;
 	case POWER_SUPPLY_PROP_PD_ALLOWED:
 		rc = smblib_get_prop_pd_allowed(chg, val);
@@ -667,11 +763,13 @@ static int smb2_usb_get_prop(struct power_supply *psy,
 		val->intval = get_client_vote(chg->disable_power_role_switch,
 					      MOISTURE_VOTER);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_TYPE_RECHECK:
 		rc = smblib_get_prop_type_recheck(chg, val);
 		break;
+#endif
 	default:
-		pr_debug("get prop %d is not supported in usb\n", psp);
+		pr_err("get prop %d is not supported in usb\n", psp);
 		rc = -EINVAL;
 		break;
 	}
@@ -697,10 +795,12 @@ static int smb2_usb_set_prop(struct power_supply *psy,
 			vote(chg->disable_power_role_switch, MOISTURE_VOTER,
 			     val->intval > 0, 0);
 			break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		case POWER_SUPPLY_PROP_TYPEC_POWER_ROLE:
 			if (val->intval == POWER_SUPPLY_TYPEC_PR_DUAL)
 				rc = smblib_set_prop_typec_power_role(chg, val);
 			break;
+#endif
 		default:
 			rc = -EINVAL;
 			break;
@@ -715,6 +815,9 @@ static int smb2_usb_set_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_TYPEC_POWER_ROLE:
 		rc = smblib_set_prop_typec_power_role(chg, val);
+		break;
+	case POWER_SUPPLY_PROP_TYPEC_SRC_RP:
+		rc = smblib_set_prop_typec_select_rp(chg, val);
 		break;
 	case POWER_SUPPLY_PROP_PD_ACTIVE:
 		rc = smblib_set_prop_pd_active(chg, val);
@@ -744,12 +847,14 @@ static int smb2_usb_set_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_SDP_CURRENT_MAX:
 		rc = smblib_set_prop_sdp_current_max(chg, val);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_RERUN_APSD:
 		rc = smblib_set_prop_rerun_apsd(chg, val);
 		break;
 	case POWER_SUPPLY_PROP_TYPE_RECHECK:
 		rc = smblib_set_prop_type_recheck(chg, val);
 		break;
+#endif
 	default:
 		pr_err("set prop %d is not supported\n", psp);
 		rc = -EINVAL;
@@ -823,10 +928,12 @@ static int smb2_usb_port_get_prop(struct power_supply *psy,
 		val->intval = POWER_SUPPLY_TYPE_USB;
 		break;
 	case POWER_SUPPLY_PROP_ONLINE:
-		if (chg->report_usb_absent) {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+		if (chg->report_usb_absent){
 			val->intval = 0;
 			break;
 		}
+#endif
 
 		rc = smblib_get_prop_usb_online(chg, val);
 		if (!val->intval)
@@ -1051,9 +1158,13 @@ static enum power_supply_property smb2_dc_props[] = {
 	POWER_SUPPLY_PROP_INPUT_SUSPEND,
 	POWER_SUPPLY_PROP_PRESENT,
 	POWER_SUPPLY_PROP_ONLINE,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_INPUT_CURRENT_NOW,
+#endif
 	POWER_SUPPLY_PROP_CURRENT_MAX,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_DC_ADAPTER,
+#endif
 	POWER_SUPPLY_PROP_REAL_TYPE,
 };
 
@@ -1075,15 +1186,20 @@ static int smb2_dc_get_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_ONLINE:
 		rc = smblib_get_prop_dc_online(chg, val);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_INPUT_CURRENT_NOW:
+		//rc = smblib_get_prop_dc_current_now(chg, val);
 		val->intval = chg->dc_input_current_now;
 		break;
+#endif
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
 		rc = smblib_get_prop_dc_current_max(chg, val);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_DC_ADAPTER:
 		val->intval = chg->dc_adapter;
 		break;
+#endif
 	case POWER_SUPPLY_PROP_REAL_TYPE:
 		val->intval = POWER_SUPPLY_TYPE_WIPOWER;
 		break;
@@ -1097,6 +1213,7 @@ static int smb2_dc_get_prop(struct power_supply *psy,
 	return 0;
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 #define DCIN_DEFUALT_CURRENT 500000
 static int smb2_set_wireless_dc_icl(struct smb_charger *chg,
 				const union power_supply_propval *val)
@@ -1109,6 +1226,7 @@ static int smb2_set_wireless_dc_icl(struct smb_charger *chg,
 
 	return 0;
 }
+#endif
 
 static int smb2_dc_set_prop(struct power_supply *psy,
 		enum power_supply_property psp,
@@ -1126,12 +1244,14 @@ static int smb2_dc_set_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
 		rc = smblib_set_prop_dc_current_max(chg, val);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_DC_ADAPTER:
 		rc = smb2_set_wireless_dc_icl(chg, val);
 		break;
 	case POWER_SUPPLY_PROP_ONLINE:
 		rc = smblib_set_prop_dc_online(chg, val);
 		break;
+#endif
 	default:
 		return -EINVAL;
 	}
@@ -1146,7 +1266,9 @@ static int smb2_dc_prop_is_writeable(struct power_supply *psy,
 
 	switch (psp) {
 	case POWER_SUPPLY_PROP_CURRENT_MAX:
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_DC_ADAPTER:
+#endif
 		rc = 1;
 		break;
 	default:
@@ -1185,6 +1307,7 @@ static int smb2_init_dc_psy(struct smb2 *chip)
 	return 0;
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static int smb2_get_prop_wireless_signal(struct smb_charger *chg,
 				union power_supply_propval *val)
 {
@@ -1317,12 +1440,14 @@ static int smb2_init_wireless_psy(struct smb2 *chip)
 
 	return 0;
 }
+#endif
 
 /*************************
  * BATT PSY REGISTRATION *
  *************************/
 
 static enum power_supply_property smb2_batt_props[] = {
+	POWER_SUPPLY_PROP_CHARGING_ENABLED,
 	POWER_SUPPLY_PROP_INPUT_SUSPEND,
 	POWER_SUPPLY_PROP_STATUS,
 	POWER_SUPPLY_PROP_HEALTH,
@@ -1343,18 +1468,24 @@ static enum power_supply_property smb2_batt_props[] = {
 	POWER_SUPPLY_PROP_TECHNOLOGY,
 	POWER_SUPPLY_PROP_STEP_CHARGING_ENABLED,
 	POWER_SUPPLY_PROP_SW_JEITA_ENABLED,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_DYNAMIC_FV_ENABLED,
+#endif
 	POWER_SUPPLY_PROP_CHARGE_DONE,
 	POWER_SUPPLY_PROP_PARALLEL_DISABLE,
 	POWER_SUPPLY_PROP_SET_SHIP_MODE,
 	POWER_SUPPLY_PROP_DIE_HEALTH,
 	POWER_SUPPLY_PROP_RERUN_AICL,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	POWER_SUPPLY_PROP_CHARGER_TYPE,
+#endif
 	POWER_SUPPLY_PROP_DP_DM,
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX,
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT,
 	POWER_SUPPLY_PROP_CHARGE_COUNTER,
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_THERMAL)
 	POWER_SUPPLY_PROP_DC_THERMAL_LEVELS,
+#endif
 	POWER_SUPPLY_PROP_CHARGE_FULL,
 	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
 	POWER_SUPPLY_PROP_TIME_TO_FULL_NOW,
@@ -1380,6 +1511,9 @@ static int smb2_batt_get_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_PRESENT:
 		rc = smblib_get_prop_batt_present(chg, val);
 		break;
+	case POWER_SUPPLY_PROP_CHARGING_ENABLED:
+		val->intval = !get_effective_result(chg->chg_disable_votable);
+		break;
 	case POWER_SUPPLY_PROP_INPUT_SUSPEND:
 		rc = smblib_get_prop_input_suspend(chg, val);
 		break;
@@ -1395,9 +1529,11 @@ static int smb2_batt_get_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX:
 		rc = smblib_get_prop_system_temp_level_max(chg, val);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_THERMAL)
 	case POWER_SUPPLY_PROP_DC_THERMAL_LEVELS:
 		rc = smblib_get_prop_dc_temp_level(chg, val);
 		break;
+#endif
 	case POWER_SUPPLY_PROP_CHARGER_TEMP:
 		/* do not query RRADC if charger is not present */
 		rc = smblib_get_prop_usb_present(chg, &pval);
@@ -1420,9 +1556,11 @@ static int smb2_batt_get_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_SW_JEITA_ENABLED:
 		val->intval = chg->sw_jeita_enabled;
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_DYNAMIC_FV_ENABLED:
 		val->intval = chg->dynamic_fv_enabled;
 		break;
+#endif
 	case POWER_SUPPLY_PROP_VOLTAGE_MAX:
 		val->intval = get_client_vote(chg->fv_votable,
 				BATT_PROFILE_VOTER);
@@ -1447,7 +1585,11 @@ static int smb2_batt_get_prop(struct power_supply *psy,
 					      FG_ESR_VOTER);
 		break;
 	case POWER_SUPPLY_PROP_TECHNOLOGY:
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		val->intval = POWER_SUPPLY_TECHNOLOGY_LIPO;
+#else
+		val->intval = POWER_SUPPLY_TECHNOLOGY_LION;
+#endif
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_DONE:
 		rc = smblib_get_prop_batt_charge_done(chg, val);
@@ -1472,9 +1614,11 @@ static int smb2_batt_get_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_RERUN_AICL:
 		val->intval = 0;
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_CHARGER_TYPE:
 		val->intval = chg->usb_psy_desc.type;
 		break;
+#endif
 	case POWER_SUPPLY_PROP_CHARGE_COUNTER:
 	case POWER_SUPPLY_PROP_CHARGE_FULL:
 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
@@ -1486,8 +1630,10 @@ static int smb2_batt_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CURRENT_NOW:
 		rc = smblib_get_prop_from_bms(chg, psp, val);
-	/*	if (!rc)
-			val->intval *= (-1);*/
+#if !defined(CONFIG_MACH_XIAOMI_SDM845)
+		if (!rc)
+			val->intval *= (-1);
+#endif
 		break;
 	case POWER_SUPPLY_PROP_FCC_STEPPER_ENABLE:
 		val->intval = chg->fcc_stepper_enable;
@@ -1516,15 +1662,20 @@ static int smb2_batt_set_prop(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_STATUS:
 		rc = smblib_set_prop_batt_status(chg, val);
 		break;
+	case POWER_SUPPLY_PROP_CHARGING_ENABLED:
+		vote(chg->chg_disable_votable, USER_VOTER, !!!val->intval, 0);
+		break;
 	case POWER_SUPPLY_PROP_INPUT_SUSPEND:
 		rc = smblib_set_prop_input_suspend(chg, val);
 		break;
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
 		rc = smblib_set_prop_system_temp_level(chg, val);
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_THERMAL)
 	case POWER_SUPPLY_PROP_DC_THERMAL_LEVELS:
 		rc = smblib_set_prop_dc_temp_level(chg, val);
 		break;
+#endif
 	case POWER_SUPPLY_PROP_CAPACITY:
 		rc = smblib_set_prop_batt_capacity(chg, val);
 		break;
@@ -1564,9 +1715,11 @@ static int smb2_batt_set_prop(struct power_supply *psy,
 				chg->sw_jeita_enabled = !!val->intval;
 		}
 		break;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	case POWER_SUPPLY_PROP_DYNAMIC_FV_ENABLED:
 		chg->dynamic_fv_enabled = !!val->intval;
 		break;
+#endif
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
 		chg->batt_profile_fcc_ua = val->intval;
 		vote(chg->fcc_votable, BATT_PROFILE_VOTER, true, val->intval);
@@ -1611,6 +1764,7 @@ static int smb2_batt_prop_is_writeable(struct power_supply *psy,
 {
 	switch (psp) {
 	case POWER_SUPPLY_PROP_STATUS:
+	case POWER_SUPPLY_PROP_CHARGING_ENABLED:
 	case POWER_SUPPLY_PROP_INPUT_SUSPEND:
 	case POWER_SUPPLY_PROP_SYSTEM_TEMP_LEVEL:
 	case POWER_SUPPLY_PROP_CAPACITY:
@@ -1621,7 +1775,9 @@ static int smb2_batt_prop_is_writeable(struct power_supply *psy,
 	case POWER_SUPPLY_PROP_STEP_CHARGING_ENABLED:
 	case POWER_SUPPLY_PROP_SW_JEITA_ENABLED:
 	case POWER_SUPPLY_PROP_DIE_HEALTH:
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_THERMAL)
 	case POWER_SUPPLY_PROP_DC_THERMAL_LEVELS:
+#endif
 		return 1;
 	default:
 		break;
@@ -1820,6 +1976,7 @@ static int smb2_configure_typec(struct smb_charger *chg)
 		return rc;
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	/* configure power role for dual-role */
 	rc = smblib_masked_write(chg, TYPE_C_INTRPT_ENB_SOFTWARE_CTRL_REG,
 				 TYPEC_POWER_ROLE_CMD_MASK, 0);
@@ -1828,14 +1985,14 @@ static int smb2_configure_typec(struct smb_charger *chg)
 			"Couldn't configure power role for DRP rc=%d\n", rc);
 		return rc;
 	}
+#endif
 
 	/*
 	 * disable Type-C factory mode and stay in Attached.SRC state when VCONN
 	 * over-current happens
 	 */
 	rc = smblib_masked_write(chg, TYPE_C_CFG_REG,
-			FACTORY_MODE_DETECTION_EN_BIT
-			| VCONN_OC_CFG_BIT, 0);
+			FACTORY_MODE_DETECTION_EN_BIT | VCONN_OC_CFG_BIT, 0);
 	if (rc < 0) {
 		dev_err(chg->dev, "Couldn't configure Type-C rc=%d\n", rc);
 		return rc;
@@ -1904,7 +2061,11 @@ static int smb2_disable_typec(struct smb_charger *chg)
 	}
 
 	/* wait for FSM to start */
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	msleep(120);
+#else
+	msleep(100);
+#endif
 	/* move to uUSB mode */
 	/* configure FSM in idle state */
 	rc = smblib_masked_write(chg, TYPE_C_INTRPT_ENB_SOFTWARE_CTRL_REG,
@@ -1937,11 +2098,13 @@ static int smb2_disable_typec(struct smb_charger *chg)
 	return rc;
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static int smb2_init_jeita(struct smb2 *chip)
 {
 	struct smb_charger *chg = &chip->chg;
 	int rc;
-/*set cc compensation to 0.3C*/
+
+	/*set cc compensation to 0.3C*/
 	rc = smblib_set_charge_param(chg, &chg->param.jeita_cc_comp, 2225000);
 	if (rc < 0) {
 		pr_err("Couldn't configure jeita_cc rc = %d\n", rc);
@@ -1959,6 +2122,7 @@ static int smb2_init_jeita(struct smb2 *chip)
 
 	return 0;
 }
+#endif
 
 static int smb2_init_hw(struct smb2 *chip)
 {
@@ -1986,7 +2150,9 @@ static int smb2_init_hw(struct smb2 *chip)
 		smblib_get_charge_param(chg, &chg->param.dc_icl,
 					&chip->dt.dc_icl_ua);
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	smb2_init_jeita(chip);
+#endif
 
 	if (chip->dt.min_freq_khz > 0) {
 		chg->param.freq_buck.min_u = chip->dt.min_freq_khz;
@@ -2052,6 +2218,7 @@ static int smb2_init_hw(struct smb2 *chip)
 	vote(chg->pd_disallowed_votable_indirect, PD_NOT_SUPPORTED_VOTER,
 			chip->dt.no_pd, 0);
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	/* Operate the QC2.0 in 5V/9V mode i.e. Disable 12V */
 	rc = smblib_masked_write(chg, HVDCP_PULSE_COUNT_MAX_REG,
 				 PULSE_COUNT_QC2P0_12V | PULSE_COUNT_QC2P0_9V,
@@ -2070,6 +2237,7 @@ static int smb2_init_hw(struct smb2 *chip)
 			"Couldn't configure QC3.0 to 6.6V rc=%d\n", rc);
 		return rc;
 	}
+#endif
 
 	/*
 	 * AICL configuration:
@@ -2077,8 +2245,12 @@ static int smb2_init_hw(struct smb2 *chip)
 	 */
 	rc = smblib_masked_write(chg, USBIN_AICL_OPTIONS_CFG_REG,
 			USBIN_AICL_START_AT_MAX_BIT
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 				| USBIN_AICL_ADC_EN_BIT
 				| USBIN_AICL_RERUN_EN_BIT, USBIN_AICL_RERUN_EN_BIT);
+#else
+				| USBIN_AICL_ADC_EN_BIT, 0);
+#endif
 	if (rc < 0) {
 		dev_err(chg->dev, "Couldn't configure AICL rc=%d\n", rc);
 		return rc;
@@ -2179,6 +2351,7 @@ static int smb2_init_hw(struct smb2 *chip)
 		return rc;
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	/* set usbin collapse timer*/
 	rc = smblib_masked_write(chg, USBIN_LOAD_CFG_REG,
 				 USBIN_COLLAPSE_SEL_MASK,
@@ -2187,6 +2360,7 @@ static int smb2_init_hw(struct smb2 *chip)
 		dev_err(chg->dev, "set usbin collapse timer fault rc=%d\n",
 			rc);
 	}
+#endif
 
 	/* disable h/w autonomous parallel charging control */
 	rc = smblib_masked_write(chg, MISC_CFG_REG,
@@ -2302,6 +2476,7 @@ static int smb2_init_hw(struct smb2 *chip)
 		}
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	/* config wipower options*/
 	rc = smblib_masked_write(chg, DCIN_AICL_REF_SEL_CFG_REG,
 				DCIN_CONT_AICL_THRESHOLD_CFG_MASK, 0x2);
@@ -2330,6 +2505,7 @@ static int smb2_init_hw(struct smb2 *chip)
 		pr_err("Couldn't configure AICL rc=%d\n", rc);
 		return rc;
 	}
+#endif
 
 	if (chg->sw_jeita_enabled) {
 		rc = smblib_disable_hw_jeita(chg, true);
@@ -2426,7 +2602,7 @@ static int smb2_chg_config_init(struct smb2 *chip)
 
 	switch (pmic_rev_id->pmic_subtype) {
 	case PMI8998_SUBTYPE:
-		chip->chg.smb_version = PMI8998_SUBTYPE;
+		chip->chg.chg_param.smb_version = PMI8998_SUBTYPE;
 		chip->chg.wa_flags |= BOOST_BACK_WA | QC_AUTH_INTERRUPT_WA_BIT
 				| TYPEC_PBS_WA_BIT;
 		if (pmic_rev_id->rev4 == PMI8998_V1P1_REV4) /* PMI rev 1.1 */
@@ -2442,7 +2618,7 @@ static int smb2_chg_config_init(struct smb2 *chip)
 		chg->chg_freq.freq_above_otg_threshold = 800;
 		break;
 	case PM660_SUBTYPE:
-		chip->chg.smb_version = PM660_SUBTYPE;
+		chip->chg.chg_param.smb_version = PM660_SUBTYPE;
 		chip->chg.wa_flags |= BOOST_BACK_WA | OTG_WA | OV_IRQ_WA_BIT
 				| TYPEC_PBS_WA_BIT;
 		chg->param.freq_buck = pm660_params.freq_buck;
@@ -2752,9 +2928,6 @@ static void smb2_free_interrupts(struct smb_charger *chg)
 		if (smb2_irqs[i].irq > 0) {
 			if (smb2_irqs[i].wake)
 				disable_irq_wake(smb2_irqs[i].irq);
-
-			devm_free_irq(chg->dev, smb2_irqs[i].irq,
-					smb2_irqs[i].irq_data);
 		}
 	}
 }
@@ -2778,7 +2951,7 @@ static int force_batt_psy_update_write(void *data, u64 val)
 	power_supply_changed(chg->batt_psy);
 	return 0;
 }
-DEFINE_SIMPLE_ATTRIBUTE(force_batt_psy_update_ops, NULL,
+DEFINE_DEBUGFS_ATTRIBUTE(force_batt_psy_update_ops, NULL,
 			force_batt_psy_update_write, "0x%02llx\n");
 
 static int force_usb_psy_update_write(void *data, u64 val)
@@ -2788,7 +2961,7 @@ static int force_usb_psy_update_write(void *data, u64 val)
 	power_supply_changed(chg->usb_psy);
 	return 0;
 }
-DEFINE_SIMPLE_ATTRIBUTE(force_usb_psy_update_ops, NULL,
+DEFINE_DEBUGFS_ATTRIBUTE(force_usb_psy_update_ops, NULL,
 			force_usb_psy_update_write, "0x%02llx\n");
 
 static int force_dc_psy_update_write(void *data, u64 val)
@@ -2798,7 +2971,7 @@ static int force_dc_psy_update_write(void *data, u64 val)
 	power_supply_changed(chg->dc_psy);
 	return 0;
 }
-DEFINE_SIMPLE_ATTRIBUTE(force_dc_psy_update_ops, NULL,
+DEFINE_DEBUGFS_ATTRIBUTE(force_dc_psy_update_ops, NULL,
 			force_dc_psy_update_write, "0x%02llx\n");
 
 static void smb2_create_debugfs(struct smb2 *chip)
@@ -2829,6 +3002,11 @@ static void smb2_create_debugfs(struct smb2 *chip)
 	if (IS_ERR_OR_NULL(file))
 		pr_err("Couldn't create force_dc_psy_update file rc=%ld\n",
 			(long)file);
+
+	file = debugfs_create_u32("debug_mask", 0600, chip->dfs_root,
+			       &__debug_mask);
+	if (IS_ERR_OR_NULL(file))
+		pr_err("Failed to create debug_mask rc=%ld\n", (long)file);
 }
 
 #else
@@ -2890,8 +3068,10 @@ static int smb2_probe(struct platform_device *pdev)
 	/* set driver data before resources request it */
 	platform_set_drvdata(pdev, chip);
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	/* wakeup init should be done at the beginning of smb2_probe */
 	device_init_wakeup(chg->dev, true);
+#endif
 
 	rc = smb2_init_vbus_regulator(chip);
 	if (rc < 0) {
@@ -2959,6 +3139,7 @@ static int smb2_probe(struct platform_device *pdev)
 		goto cleanup;
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	if (chg->wireless_support) {
 		rc = smb2_init_wireless_psy(chip);
 		if (rc < 0) {
@@ -2966,6 +3147,7 @@ static int smb2_probe(struct platform_device *pdev)
 			goto cleanup;
 		}
 	}
+#endif
 
 	rc = smb2_determine_initial_status(chip);
 	if (rc < 0) {
@@ -2995,6 +3177,12 @@ static int smb2_probe(struct platform_device *pdev)
 	}
 	usb_present = val.intval;
 
+	rc = sysfs_create_groups(&chg->dev->kobj, smb2_groups);
+	if (rc < 0) {
+		pr_err("Failed to create sysfs files rc=%d\n", rc);
+		goto cleanup;
+	}
+
 	rc = smblib_get_prop_batt_present(chg, &val);
 	if (rc < 0) {
 		pr_err("Couldn't get batt present rc=%d\n", rc);
@@ -3016,10 +3204,18 @@ static int smb2_probe(struct platform_device *pdev)
 	}
 	batt_charge_type = val.intval;
 
+#if !defined(CONFIG_MACH_XIAOMI_SDM845)
+	device_init_wakeup(chg->dev, true);
+#endif
+
 	pr_info("QPNP SMB2 probed successfully usb:present=%d type=%d batt:present = %d health = %d charge = %d\n",
 		usb_present, chg->real_charger_type,
 		batt_present, batt_health, batt_charge_type);
+
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	schedule_delayed_work(&chg->reg_work, 60 * HZ);
+#endif
+
 	return rc;
 
 cleanup:
@@ -3055,7 +3251,8 @@ static int smb2_remove(struct platform_device *pdev)
 	power_supply_unregister(chg->usb_port_psy);
 	regulator_unregister(chg->vconn_vreg->rdev);
 	regulator_unregister(chg->vbus_vreg->rdev);
-
+	sysfs_remove_groups(&chg->dev->kobj, smb2_groups);
+	debugfs_remove_recursive(chip->dfs_root);
 	platform_set_drvdata(pdev, NULL);
 	return 0;
 }
@@ -3083,7 +3280,7 @@ static void smb2_shutdown(struct platform_device *pdev)
 				 AUTO_SRC_DETECT_BIT, AUTO_SRC_DETECT_BIT);
 }
 
-#ifdef CONFIG_FB
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_FB)
 static int smblib_suspend(struct device *dev)
 {
 	return 0;
@@ -3121,9 +3318,8 @@ static const struct of_device_id match_table[] = {
 static struct platform_driver smb2_driver = {
 	.driver		= {
 		.name		= "qcom,qpnp-smb2",
-		.owner		= THIS_MODULE,
 		.of_match_table	= match_table,
-#ifdef CONFIG_FB
+#if defined(CONFIG_MACH_XIAOMI_SDM845) && defined(CONFIG_FB)
 		.pm		= &smb2_pm_ops,
 #endif
 	},

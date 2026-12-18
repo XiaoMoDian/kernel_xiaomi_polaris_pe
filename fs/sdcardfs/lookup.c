@@ -18,7 +18,6 @@
  * General Public License.
  */
 
-#include <linux/fscrypt.h>
 #include "sdcardfs.h"
 #include "linux/delay.h"
 
@@ -122,7 +121,7 @@ struct inode *sdcardfs_iget(struct super_block *sb, struct inode *lower_inode, u
 	inode->i_ino = lower_inode->i_ino;
 	sdcardfs_set_lower_inode(inode, lower_inode);
 
-	inode->i_version++;
+	inode_inc_iversion_raw(inode);
 
 	/* use different set of inode ops for symlinks & directories */
 	if (S_ISDIR(lower_inode->i_mode))
@@ -165,11 +164,10 @@ struct inode *sdcardfs_iget(struct super_block *sb, struct inode *lower_inode, u
  * Helper interpose routine, called directly by ->lookup to handle
  * spliced dentries.
  */
-static struct dentry *__sdcardfs_interpose(struct inode *dir,
-					struct dentry *dentry,
-					struct super_block *sb,
-					struct path *lower_path,
-					userid_t id)
+static struct dentry *__sdcardfs_interpose(struct dentry *dentry,
+					 struct super_block *sb,
+					 struct path *lower_path,
+					 userid_t id)
 {
 	struct inode *inode;
 	struct inode *lower_inode;
@@ -197,15 +195,10 @@ static struct dentry *__sdcardfs_interpose(struct inode *dir,
 		goto out;
 	}
 
-	spin_lock(&SDCARDFS_I(inode)->top_alias_lock);
-
 	ret_dentry = d_splice_alias(inode, dentry);
 	dentry = ret_dentry ?: dentry;
-
 	if (!IS_ERR(dentry))
-		update_derived_permission_lock(dir, inode, dentry);
-
-	spin_unlock(&SDCARDFS_I(inode)->top_alias_lock);
+		update_derived_permission_lock(dentry);
 out:
 	return ret_dentry;
 }
@@ -218,13 +211,12 @@ out:
  * @sb: sdcardfs's super_block
  * @lower_path: the lower path (caller does path_get/put)
  */
-int sdcardfs_interpose(struct inode *dir, struct dentry *dentry,
-			struct super_block *sb,
-			struct path *lower_path, userid_t id)
+int sdcardfs_interpose(struct dentry *dentry, struct super_block *sb,
+		     struct path *lower_path, userid_t id)
 {
 	struct dentry *ret_dentry;
 
-	ret_dentry = __sdcardfs_interpose(dir, dentry, sb, lower_path, id);
+	ret_dentry = __sdcardfs_interpose(dentry, sb, lower_path, id);
 	return PTR_ERR(ret_dentry);
 }
 
@@ -256,11 +248,8 @@ static int sdcardfs_name_match(struct dir_context *ctx, const char *name,
  * Returns: NULL (ok), ERR_PTR if an error occurred.
  * Fills in lower_parent_path with <dentry,mnt> on success.
  */
-static struct dentry *__sdcardfs_lookup(struct inode *dir,
-					struct dentry *dentry,
-					unsigned int flags,
-					struct path *lower_parent_path,
-					userid_t id)
+static struct dentry *__sdcardfs_lookup(struct dentry *dentry,
+		unsigned int flags, struct path *lower_parent_path, userid_t id)
 {
 	int err = 0;
 	struct vfsmount *lower_dir_mnt;
@@ -285,7 +274,6 @@ static struct dentry *__sdcardfs_lookup(struct inode *dir,
 	lower_dir_dentry = lower_parent_path->dentry;
 	lower_dir_mnt = lower_parent_path->mnt;
 
-retry_lookup:
 	/* Use vfs_path_lookup to check if the dentry exists or not */
 	err = vfs_path_lookup(lower_dir_dentry, lower_dir_mnt, name->name, 0,
 				&lower_path);
@@ -357,8 +345,8 @@ put_name:
 		}
 
 		sdcardfs_set_lower_path(dentry, &lower_path);
-		ret_dentry = __sdcardfs_interpose(dir, dentry,
-					dentry->d_sb, &lower_path, id);
+		ret_dentry =
+			__sdcardfs_interpose(dentry, dentry->d_sb, &lower_path, id);
 		if (IS_ERR(ret_dentry)) {
 			err = PTR_ERR(ret_dentry);
 			 /* path_put underlying path on error */
@@ -384,19 +372,14 @@ put_name:
 	lower_dentry = d_hash_and_lookup(lower_dir_dentry, &dname);
 	if (IS_ERR(lower_dentry))
 		return lower_dentry;
+
 	if (!lower_dentry) {
 		/* We called vfs_path_lookup earlier, and did not get a negative
 		 * dentry then. Don't confuse the lower filesystem by forcing
 		 * one on it now...
 		 */
-		struct inode *lower_dir = d_inode(lower_dir_dentry);
-
-		if (IS_ENCRYPTED(lower_dir) &&
-				!fscrypt_has_encryption_key(lower_dir)) {
-			err = -ENOENT;
-			goto out;
-		}
-		goto retry_lookup;
+		err = -ENOENT;
+		goto out;
 	}
 
 	lower_path.dentry = lower_dentry;
@@ -460,7 +443,7 @@ struct dentry *sdcardfs_lookup(struct inode *dir, struct dentry *dentry,
 		goto out;
 	}
 
-	ret = __sdcardfs_lookup(dir, dentry, flags, &lower_parent_path,
+	ret = __sdcardfs_lookup(dentry, flags, &lower_parent_path,
 				SDCARDFS_I(dir)->data->userid);
 	if (IS_ERR(ret))
 		goto out;
@@ -470,7 +453,7 @@ struct dentry *sdcardfs_lookup(struct inode *dir, struct dentry *dentry,
 		fsstack_copy_attr_times(d_inode(dentry),
 					sdcardfs_lower_inode(d_inode(dentry)));
 		/* get derived permission */
-		get_derived_permission(dir, dentry);
+		get_derived_permission(parent, dentry);
 		fixup_tmp_permissions(d_inode(dentry));
 		fixup_lower_ownership(dentry, dentry->d_name.name);
 	}

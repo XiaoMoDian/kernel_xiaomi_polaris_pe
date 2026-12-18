@@ -1,14 +1,6 @@
-/* Copyright (c) 2016-2019, The Linux Foundation. All rights reserved.
- * Copyright (C) 2018 XiaoMi, Inc.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2016-2019, The Linux Foundation. All rights reserved.
  */
 
 #include "skeleton64.dtsi"
@@ -20,21 +12,21 @@
 #include <dt-bindings/clock/qcom,cpucc-sdm845.h>
 #include <dt-bindings/clock/qcom,rpmh.h>
 #include <dt-bindings/clock/qcom,aop-qmp.h>
-#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+#include <dt-bindings/regulator/qcom,rpmh-regulator-levels.h>
 #include <dt-bindings/interrupt-controller/arm-gic.h>
-#include <dt-bindings/soc/qcom,tcs-mbox.h>
+#include <dt-bindings/soc/qcom,rpmh-rsc.h>
 #include <dt-bindings/spmi/spmi.h>
-#include <dt-bindings/thermal/thermal.h>
 #include <dt-bindings/msm/msm-bus-ids.h>
 #include <dt-bindings/soc/qcom,dcc_v2.h>
 
 #define MHZ_TO_MBPS(mhz, w) ((mhz * 1000000 * w) / (1024 * 1024))
+#define BW_OPP_ENTRY(mhz, w) opp-mhz {opp-hz = /bits/ 64 <MHZ_TO_MBPS(mhz, w)>;}
 
 / {
 	model = "Qualcomm Technologies, Inc. SDM845";
 	compatible = "qcom,sdm845";
 	qcom,msm-id = <321 0x10000>;
-	interrupt-parent = <&pdc>;
+	interrupt-parent = <&intc>;
 
 	aliases {
 		ufshc1 = &ufshc_mem; /* Embedded UFS slot */
@@ -60,13 +52,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x0>;
 			enable-method = "psci";
-			efficiency = <610>;
+			capacity-dmips-mhz = <1024>;
+			dynamic-power-coefficient = <100>;
+			qcom,freq-domain = <&cpufreq_hw 0 4>;
 			cache-size = <0x8000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs0>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_0>;
-			sched-energy-costs = <&CPU_COST_0 &CLUSTER_COST_0>;
 			L2_0: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x20000>;
@@ -97,13 +90,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x100>;
 			enable-method = "psci";
-			efficiency = <610>;
+			capacity-dmips-mhz = <1024>;
+			dynamic-power-coefficient = <100>;
+			qcom,freq-domain = <&cpufreq_hw 0 4>;
 			cache-size = <0x8000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs0>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_100>;
-			sched-energy-costs = <&CPU_COST_0 &CLUSTER_COST_0>;
 			L2_100: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x20000>;
@@ -128,13 +122,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x200>;
 			enable-method = "psci";
-			efficiency = <610>;
+			capacity-dmips-mhz = <1024>;
+			dynamic-power-coefficient = <100>;
+			qcom,freq-domain = <&cpufreq_hw 0 4>;
 			cache-size = <0x8000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs0>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_200>;
-			sched-energy-costs = <&CPU_COST_0 &CLUSTER_COST_0>;
 			L2_200: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x20000>;
@@ -159,13 +154,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x300>;
 			enable-method = "psci";
-			efficiency = <610>;
+			capacity-dmips-mhz = <1024>;
+			dynamic-power-coefficient = <100>;
+			qcom,freq-domain = <&cpufreq_hw 0 4>;
 			cache-size = <0x8000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs0>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_300>;
-			sched-energy-costs = <&CPU_COST_0 &CLUSTER_COST_0>;
 			L2_300: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x20000>;
@@ -190,13 +186,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x400>;
 			enable-method = "psci";
-			efficiency = <1024>;
+			capacity-dmips-mhz = <1740>;
+			dynamic-power-coefficient = <396>;
+			qcom,freq-domain = <&cpufreq_hw 1 4>;
 			cache-size = <0x20000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs1>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_400>;
-			sched-energy-costs = <&CPU_COST_1 &CLUSTER_COST_1>;
 			L2_400: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x40000>;
@@ -221,13 +218,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x500>;
 			enable-method = "psci";
-			efficiency = <1024>;
+			capacity-dmips-mhz = <1740>;
+			dynamic-power-coefficient = <396>;
+			qcom,freq-domain = <&cpufreq_hw 1 4>;
 			cache-size = <0x20000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs1>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_500>;
-			sched-energy-costs = <&CPU_COST_1 &CLUSTER_COST_1>;
 			L2_500: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x40000>;
@@ -252,13 +250,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x600>;
 			enable-method = "psci";
-			efficiency = <1024>;
+			capacity-dmips-mhz = <1740>;
+			dynamic-power-coefficient = <396>;
+			qcom,freq-domain = <&cpufreq_hw 1 4>;
 			cache-size = <0x20000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs1>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_600>;
-			sched-energy-costs = <&CPU_COST_1 &CLUSTER_COST_1>;
 			L2_600: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x40000>;
@@ -283,13 +282,14 @@
 			compatible = "arm,armv8";
 			reg = <0x0 0x700>;
 			enable-method = "psci";
-			efficiency = <1024>;
+			capacity-dmips-mhz = <1740>;
+			dynamic-power-coefficient = <396>;
+			qcom,freq-domain = <&cpufreq_hw 1 4>;
 			cache-size = <0x20000>;
 			cpu-release-addr = <0x0 0x90000000>;
 			qcom,lmh-dcvs = <&lmh_dcvs1>;
 			#cooling-cells = <2>;
 			next-level-cache = <&L2_700>;
-			sched-energy-costs = <&CPU_COST_1 &CLUSTER_COST_1>;
 			L2_700: l2-cache {
 			      compatible = "arm,arch-cache";
 			      cache-size = <0x40000>;
@@ -348,140 +348,13 @@
 		};
 	};
 
-	energy_costs: energy-costs {
-		compatible = "sched-energy";
-
-		CPU_COST_0: core-cost0 {
-			busy-cost-data = <
-				 300000   31
-				 422400   38
-				 499200   42
-				 576000   46
-				 652800   51
-				 748800   58
-				 825600   64
-				 902400   70
-				 979200   76
-				1056000   83
-				1132800   90
-				1209600   97
-				1286400  105
-				1363200  114
-				1440000  124
-				1516800  136
-				1593600  152
-				1651200  167 /* speedbin 0,1 */
-				1670400  173 /* speedbin 2 */
-				1708800  186 /* speedbin 0,1 */
-				1747200  201 /* speedbin 2 */
-			>;
-			idle-cost-data = <
-				22 18 14 12
-			>;
-		};
-		CPU_COST_1: core-cost1 {
-			busy-cost-data = <
-				300000   258
-				422400   260
-				499200   261
-				576000   263
-				652800   267
-				729600   272
-				806400   280
-				883200   291
-				960000   305
-			       1036800   324
-			       1113600   348
-			       1190400   378
-			       1267200   415
-			       1344000   460
-			       1420800   513
-			       1497600   576
-			       1574400   649
-			       1651200   732
-			       1728000   824
-			       1804800   923
-			       1881600  1027
-			       1958400  1131
-			       2035000  1228 /* speedbin 1,2 */
-			       2092000  1290 /* speedbin 1 */
-			       2112000  1308 /* speedbin 2 */
-			       2208000  1363 /* speedbin 2 */
-			>;
-			idle-cost-data = <
-				100 80 60 40
-			>;
-		};
-		CLUSTER_COST_0: cluster-cost0 {
-			busy-cost-data = <
-				 300000   3
-				 422400   4
-				 499200   4
-				 576000   4
-				 652800   5
-				 748800   5
-				 825600   6
-				 902400   7
-				 979200   7
-				1056000   8
-				1132800   9
-				1209600   9
-				1286400  10
-				1363200  11
-				1440000  12
-				1516800  13
-				1593600  15
-				1651200  17 /* speedbin 0,1 */
-				1670400  19 /* speedbin 2 */
-				1708800  21 /* speedbin 0,1 */
-				1747200  23 /* speedbin 2 */
-			>;
-			idle-cost-data = <
-				4 3 2 1
-			>;
-		};
-		CLUSTER_COST_1: cluster-cost1 {
-			busy-cost-data = <
-				300000  24
-				422400  24
-				499200  25
-				576000  25
-				652800  26
-				729600  27
-				806400  28
-				883200  29
-				960000  30
-			       1036800  32
-			       1113600  34
-			       1190400  37
-			       1267200  40
-			       1344000  45
-			       1420800  50
-			       1497600  57
-			       1574400  64
-			       1651200  74
-			       1728000  84
-			       1804800  96
-			       1881600 106
-			       1958400 113
-			       2035000 120 /* speedbin 1,2 */
-			       2092000 125 /* speedbin 1 */
-			       2112000 127 /* speedbin 2 */
-			       2208000 130 /* speedbin 2 */
-			>;
-			idle-cost-data = <
-				4 3 2 1
-			>;
-		};
-	}; /* energy-costs */
-
 	psci {
 		compatible = "arm,psci-1.0";
 		method = "smc";
 	};
 
 	chosen {
-		bootargs = "quiet rcupdate.rcu_normal_after_boot=1 noirqdebug";
+		bootargs = "rcupdate.rcu_expedited=1 rcu_nocbs=0-7 cgroup.memory=nokmem,nosocket kpti=0 ssbd=force-off";
 	};
 
 	soc: soc { };
@@ -496,9 +369,22 @@
 	firmware: firmware {
 		android {
 			compatible = "android,firmware";
+			boot_devices = "soc/1d84000.ufshc";
 			vbmeta {
 				compatible = "android,vbmeta";
 				parts = "vbmeta,boot,system,vendor,dtbo";
+			};
+
+			fstab {
+				compatible = "android,fstab";
+				vendor {
+					compatible = "android,vendor";
+					dev = "/dev/block/platform/soc/1d84000.ufshc/by-name/vendor";
+					type = "ext4";
+					mnt_flags = "ro,barrier=1,discard";
+					fsmgr_flags = "wait,slotselect,avb";
+					status = "disabled";
+				};
 			};
 		};
 	};
@@ -513,14 +399,30 @@
 			reg = <0 0x85700000 0 0x600000>;
 		};
 
-		xbl_region: xbl_region@85d00000 {
+		xbl_region: xbl_region@85e00000 {
 			no-map;
-			reg = <0 0x85d00000 0 0x200000>;
+			reg = <0 0x85e00000 0 0x100000>;
 		};
 
 		removed_region: removed_region@85fc0000 {
 			no-map;
-			reg = <0 0x85fc0000 0 0x2f40000>;
+			reg = <0 0x85fc0000 0 0x20000>;
+		};
+
+		cmd_db: reserved-memory@85fe0000 {
+			compatible = "qcom,cmd-db";
+			reg = <0 0x85fe0000 0 0x20000>;
+			no-map;
+		};
+
+		smem_mem: smem_region@86000000 {
+			no-map;
+			reg = <0 0x86000000 0 0x200000>;
+		};
+
+		removed_region1: removed_region@86200000 {
+			no-map;
+			reg = <0 0x86200000 0 0x2d00000>;
 		};
 
 		qseecom_mem: qseecom_region@0x8ab00000 {
@@ -556,49 +458,49 @@
 		pil_adsp_mem: adsp_region@0x8c500000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x8c500000 0 0x1e00000>;
+			reg = <0 0x8c500000 0 0x1a00000>;
 		};
 
-		wlan_fw_region: wlan_fw_region@0x8e300000 {
+		wlan_fw_region: wlan_fw_region@0x8df00000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x8e300000 0 0x100000>;
+			reg = <0 0x8df00000 0 0x100000>;
 		};
 
-		pil_modem_mem: modem_region@0x8e400000 {
+		pil_modem_mem: modem_region@0x8e000000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x8e400000 0 0x7800000>;
+			reg = <0 0x8e000000 0 0x7800000>;
 		};
 
-		pil_video_mem: video_region@0x95c00000 {
+		pil_video_mem: video_region@0x95800000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x95c00000 0 0x500000>;
+			reg = <0 0x95800000 0 0x500000>;
 		};
 
-		pil_cdsp_mem: cdsp_region@0x96100000 {
+		pil_cdsp_mem: cdsp_region@0x95d00000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x96100000 0 0x800000>;
+			reg = <0 0x95d00000 0 0x800000>;
 		};
 
-		pil_mba_mem: mba_region@0x96900000 {
+		pil_mba_mem: mba_region@0x96500000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x96900000 0 0x200000>;
+			reg = <0 0x96500000 0 0x200000>;
 		};
 
-		pil_slpi_mem: slpi_region@0x96b00000 {
+		pil_slpi_mem: slpi_region@0x96700000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x96b00000 0 0x1400000>;
+			reg = <0 0x96700000 0 0x1400000>;
 		};
 
-		pil_spss_mem: pil_spss_region@0x97f00000 {
+		pil_spss_mem: pil_spss_region@0x97b00000 {
 			compatible = "removed-dma-pool";
 			no-map;
-			reg = <0 0x97f00000 0 0x100000>;
+			reg = <0 0x97b00000 0 0x100000>;
 		};
 
 		adsp_mem: adsp_region {
@@ -607,6 +509,14 @@
 			reusable;
 			alignment = <0 0x400000>;
 			size = <0 0x1000000>;
+		};
+
+		cdsp_mem: cdsp_region {
+			compatible = "shared-dma-pool";
+			alloc-ranges = <0x0 0x00000000 0x0 0xffffffff>;
+			reusable;
+			alignment = <0x0 0x400000>;
+			size = <0x0 0x400000>;
 		};
 
 		qseecom_ta_mem: qseecom_ta_region {
@@ -640,6 +550,7 @@
 
 		dump_mem: mem_dump_region {
 			compatible = "shared-dma-pool";
+			alloc-ranges = <0 0x00000000 0 0xffffffff>;
 			reusable;
 			size = <0 0x2400000>;
 		};
@@ -652,6 +563,22 @@
 			alignment = <0 0x400000>;
 			size = <0 0x2000000>;
 			linux,cma-default;
+		};
+	};
+
+	clocks {
+		xo_board: xo-board {
+			compatible = "fixed-clock";
+			clock-frequency = <38400000>;
+			clock-output-names = "xo_board";
+			#clock-cells = <0>;
+		};
+
+		sleep_clk: sleep-clk {
+			compatible = "fixed-clock";
+			clock-frequency = <32764>;
+			clock-output-names = "sleep_clk";
+			#clock-cells = <0>;
 		};
 	};
 };
@@ -677,6 +604,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU0>;
+		status = "disabled";
 	};
 
 	jtag_mm1: jtagmm@7140000 {
@@ -688,6 +616,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU1>;
+		status = "disabled";
 	};
 
 	jtag_mm2: jtagmm@7240000 {
@@ -699,6 +628,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU2>;
+		status = "disabled";
 	};
 
 	jtag_mm3: jtagmm@7340000 {
@@ -710,6 +640,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU3>;
+		status = "disabled";
 	};
 
 	jtag_mm4: jtagmm@7440000 {
@@ -721,6 +652,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU4>;
+		status = "disabled";
 	};
 
 	jtag_mm5: jtagmm@7540000 {
@@ -732,6 +664,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU5>;
+		status = "disabled";
 	};
 
 	jtag_mm6: jtagmm@7640000 {
@@ -743,6 +676,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU6>;
+		status = "disabled";
 	};
 
 	jtag_mm7: jtagmm@7740000 {
@@ -754,6 +688,7 @@
 		clock-names = "core_clk";
 
 		qcom,coresight-jtagmm-cpu = <&CPU7>;
+		status = "disabled";
 	};
 
 	intc: interrupt-controller@17a00000 {
@@ -764,25 +699,26 @@
 		redistributor-stride = <0x0 0x20000>;
 		reg = <0x17a00000 0x10000>,     /* GICD */
 		      <0x17a60000 0x100000>;    /* GICR * 8 */
-		interrupts = <1 9 4>;
+		interrupts = <GIC_PPI 9 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-parent = <&intc>;
 		ignored-save-restore-irqs = <38>;
 	};
 
-	pdc: interrupt-controller@b220000{
-		compatible = "qcom,pdc-sdm845";
+	pdc: interrupt-controller@b220000 {
+		compatible = "qcom,sdm845-pdc";
 		reg = <0xb220000 0x400>;
-		#interrupt-cells = <3>;
+		qcom,pdc-ranges = <0 480 94>, <94 609 15>, <119 634 7>;
+		#interrupt-cells = <2>;
 		interrupt-parent = <&intc>;
 		interrupt-controller;
 	};
 
 	timer {
 		compatible = "arm,armv8-timer";
-		interrupts = <1 1 0xf08>,
-			     <1 2 0xf08>,
-			     <1 3 0xf08>,
-			     <1 0 0xf08>;
+		interrupts = <GIC_PPI 1 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 2 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 3 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 0 (GIC_CPU_MASK_SIMPLE(8) | IRQ_TYPE_LEVEL_LOW)>;
 		clock-frequency = <19200000>;
 	};
 
@@ -796,50 +732,50 @@
 
 		frame@0x17CA0000 {
 			frame-number = <0>;
-			interrupts = <0 7 0x4>,
-				     <0 6 0x4>;
+			interrupts = <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 6 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17CA0000 0x1000>,
 			      <0x17CB0000 0x1000>;
 		};
 
 		frame@17cc0000 {
 			frame-number = <1>;
-			interrupts = <0 8 0x4>;
+			interrupts = <GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17cc0000 0x1000>;
 			status = "disabled";
 		};
 
 		frame@17cd0000 {
 			frame-number = <2>;
-			interrupts = <0 9 0x4>;
+			interrupts = <GIC_SPI 9 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17cd0000 0x1000>;
 			status = "disabled";
 		};
 
 		frame@17ce0000 {
 			frame-number = <3>;
-			interrupts = <0 10 0x4>;
+			interrupts = <GIC_SPI 10 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17ce0000 0x1000>;
 			status = "disabled";
 		};
 
 		frame@17cf0000 {
 			frame-number = <4>;
-			interrupts = <0 11 0x4>;
+			interrupts = <GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17cf0000 0x1000>;
 			status = "disabled";
 		};
 
 		frame@17d00000 {
 			frame-number = <5>;
-			interrupts = <0 12 0x4>;
+			interrupts = <GIC_SPI 12 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17d00000 0x1000>;
 			status = "disabled";
 		};
 
 		frame@17d10000 {
 			frame-number = <6>;
-			interrupts = <0 13 0x4>;
+			interrupts = <GIC_SPI 13 IRQ_TYPE_LEVEL_HIGH>;
 			reg = <0x17d10000 0x1000>;
 			status = "disabled";
 		};
@@ -867,7 +803,7 @@
 		      <0xc40a000 0x26000>;
 		reg-names = "core", "chnls", "obsrvr", "intr", "cnfg";
 		interrupt-names = "periph_irq";
-		interrupts = <GIC_SPI 481 IRQ_TYPE_NONE>;
+		interrupts-extended = <&pdc 1 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,ee = <0>;
 		qcom,channel = <0>;
 		#address-cells = <2>;
@@ -937,97 +873,212 @@
 		};
 	};
 
-	cpubw: qcom,cpubw {
+	qcom,devfreq-l3 {
+		compatible = "qcom,devfreq-fw";
+		reg = <0x17d41000 0x4>, <0x17d43110 0x500>, <0x17d43920 0x4>;
+		reg-names = "en-base", "ftbl-base", "perf-base";
+
+		qcom,ftbl-row-size = <32>;
+
+		cpu0_l3: qcom,cpu0-cpu-l3-lat {
+			compatible = "qcom,devfreq-fw-voter";
+		};
+
+		cpu4_l3: qcom,cpu4-cpu-l3-lat {
+			compatible = "qcom,devfreq-fw-voter";
+		};
+
+		cdsp_l3: qcom,cdsp-cdsp-l3-lat {
+			compatible = "qcom,devfreq-fw-voter";
+		};
+	};
+
+	llcc_bw_opp_table: llcc-bw-opp-table {
+		compatible = "operating-points-v2";
+		BW_OPP_ENTRY( 150, 16); /*  2288 MB/s */
+		BW_OPP_ENTRY( 300, 16); /*  4577 MB/s */
+		BW_OPP_ENTRY( 426, 16); /*  6500 MB/s */
+		BW_OPP_ENTRY( 533, 16); /*  8132 MB/s */
+		BW_OPP_ENTRY( 600, 16); /*  9155 MB/s */
+		BW_OPP_ENTRY( 700, 16); /* 10681 MB/s */
+	};
+
+	cpu_cpu_llcc_bw: qcom,cpu-cpu-llcc-bw {
 		compatible = "qcom,devbw";
 		governor = "performance";
 		qcom,src-dst-ports =
 			<MSM_BUS_MASTER_AMPSS_M0 MSM_BUS_SLAVE_LLCC>;
 		qcom,active-only;
-		qcom,bw-tbl =
-			< MHZ_TO_MBPS(150, 16) >, /*  2288 MB/s */
-			< MHZ_TO_MBPS(300, 16) >, /*  4577 MB/s */
-			< MHZ_TO_MBPS(426, 16) >, /*  6500 MB/s */
-			< MHZ_TO_MBPS(533, 16) >, /*  8132 MB/s */
-			< MHZ_TO_MBPS(600, 16) >, /*  9155 MB/s */
-			< MHZ_TO_MBPS(700, 16) >; /* 10681 MB/s */
+		operating-points-v2 = <&llcc_bw_opp_table>;
 	};
 
-	bwmon: qcom,cpu-bwmon {
+	cpu_cpu_llcc_bwmon: qcom,cpu-cpu-llcc-bwmon {
 		compatible = "qcom,bimc-bwmon4";
 		reg = <0x1436400 0x300>, <0x1436300 0x200>;
 		reg-names = "base", "global_base";
-		interrupts = <0 581 4>;
+		interrupts = <GIC_SPI 581 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,mport = <0>;
 		qcom,hw-timer-hz = <19200000>;
-		qcom,target-dev = <&cpubw>;
+		qcom,target-dev = <&cpu_cpu_llcc_bw>;
 	};
 
-	llccbw: qcom,llccbw {
+	ddr_bw_opp_table: ddr-bw-opp-table {
+		compatible = "operating-points-v2";
+		BW_OPP_ENTRY( 200, 4); /*  762 MB/s */
+		BW_OPP_ENTRY( 300, 4); /* 1144 MB/s */
+		BW_OPP_ENTRY( 451, 4); /* 1720 MB/s */
+		BW_OPP_ENTRY( 547, 4); /* 2086 MB/s */
+		BW_OPP_ENTRY( 681, 4); /* 2597 MB/s */
+		BW_OPP_ENTRY( 768, 4); /* 2929 MB/s */
+		BW_OPP_ENTRY(1017, 4); /* 3879 MB/s */
+		BW_OPP_ENTRY(1296, 4); /* 4943 MB/s */
+		BW_OPP_ENTRY(1555, 4); /* 5931 MB/s */
+		BW_OPP_ENTRY(1804, 4); /* 6881 MB/s */
+	};
+
+	cpu_llcc_ddr_bw: qcom,cpu-llcc-ddr-bw {
 		compatible = "qcom,devbw";
 		governor = "performance";
 		qcom,src-dst-ports =
 			<MSM_BUS_MASTER_LLCC MSM_BUS_SLAVE_EBI_CH0>;
 		qcom,active-only;
-		qcom,bw-tbl =
-			< MHZ_TO_MBPS( 200, 4) >, /* 762 MB/s */
-			< MHZ_TO_MBPS( 300, 4) >, /* 1144 MB/s */
-			< MHZ_TO_MBPS( 451, 4) >, /* 1720 MB/s */
-			< MHZ_TO_MBPS( 547, 4) >, /* 2086 MB/s */
-			< MHZ_TO_MBPS( 681, 4) >, /* 2597 MB/s */
-			< MHZ_TO_MBPS( 768, 4) >, /* 2929 MB/s */
-			< MHZ_TO_MBPS(1017, 4) >, /* 3879 MB/s */
-			< MHZ_TO_MBPS(1296, 4) >, /* 4943 MB/s */
-			< MHZ_TO_MBPS(1555, 4) >, /* 5931 MB/s */
-			< MHZ_TO_MBPS(1804, 4) >; /* 6881 MB/s */
+		operating-points-v2 = <&ddr_bw_opp_table>;
 	};
 
-	llcc_bwmon: qcom,llcc-bwmon {
+	cpu_llcc_ddr_bwmon: qcom,cpu-llcc-ddr-bwmon {
 		compatible = "qcom,bimc-bwmon5";
 		reg = <0x0114A000 0x1000>;
 		reg-names = "base";
 		interrupts = <GIC_SPI 580 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,hw-timer-hz = <19200000>;
-		qcom,target-dev = <&llccbw>;
+		qcom,target-dev = <&cpu_llcc_ddr_bw>;
 		qcom,count-unit = <0x400000>;
 		qcom,byte-mid-mask = <0xe000>;
 		qcom,byte-mid-match = <0xe000>;
 	};
 
-	memlat_cpu0: qcom,memlat-cpu0 {
+	cpu0_cpu_llcc_lat: qcom,cpu0-cpu-llcc-lat {
 		compatible = "qcom,devbw";
 		governor = "powersave";
 		qcom,src-dst-ports = <1 512>;
 		qcom,active-only;
-		qcom,bw-tbl =
-			< MHZ_TO_MBPS( 200, 4) >, /* 762 MB/s */
-			< MHZ_TO_MBPS( 300, 4) >, /* 1144 MB/s */
-			< MHZ_TO_MBPS( 451, 4) >, /* 1720 MB/s */
-			< MHZ_TO_MBPS( 547, 4) >, /* 2086 MB/s */
-			< MHZ_TO_MBPS( 681, 4) >, /* 2597 MB/s */
-			< MHZ_TO_MBPS( 768, 4) >, /* 2929 MB/s */
-			< MHZ_TO_MBPS(1017, 4) >, /* 3879 MB/s */
-			< MHZ_TO_MBPS(1296, 4) >, /* 4943 MB/s */
-			< MHZ_TO_MBPS(1555, 4) >, /* 5931 MB/s */
-			< MHZ_TO_MBPS(1804, 4) >; /* 6881 MB/s */
+		operating-points-v2 = <&ddr_bw_opp_table>;
 	};
 
-	memlat_cpu4: qcom,memlat-cpu4 {
+	cpu0_cpu_ddr_latfloor: qcom,cpu0-cpu-ddr-latfloor {
 		compatible = "qcom,devbw";
 		governor = "powersave";
 		qcom,src-dst-ports = <1 512>;
 		qcom,active-only;
-		status = "ok";
-		qcom,bw-tbl =
-			< MHZ_TO_MBPS( 200, 4) >, /* 762 MB/s */
-			< MHZ_TO_MBPS( 300, 4) >, /* 1144 MB/s */
-			< MHZ_TO_MBPS( 451, 4) >, /* 1720 MB/s */
-			< MHZ_TO_MBPS( 547, 4) >, /* 2086 MB/s */
-			< MHZ_TO_MBPS( 681, 4) >, /* 2597 MB/s */
-			< MHZ_TO_MBPS( 768, 4) >, /* 2929 MB/s */
-			< MHZ_TO_MBPS(1017, 4) >, /* 3879 MB/s */
-			< MHZ_TO_MBPS(1296, 4) >, /* 4943 MB/s */
-			< MHZ_TO_MBPS(1555, 4) >, /* 5931 MB/s */
-			< MHZ_TO_MBPS(1804, 4) >; /* 6881 MB/s */
+		operating-points-v2 = <&ddr_bw_opp_table>;
+	};
+
+	cpu0_memlat_cpugrp: qcom,cpu0-cpugrp {
+		compatible = "qcom,arm-memlat-cpugrp";
+		qcom,cpulist = <&CPU0 &CPU1 &CPU2 &CPU3>;
+
+		cpu0_cpu_l3_latmon: qcom,cpu0-cpu-l3-latmon {
+			compatible = "qcom,arm-memlat-mon";
+			qcom,cpulist = <&CPU0 &CPU1 &CPU2 &CPU3>;
+			qcom,target-dev = <&cpu0_l3>;
+			qcom,cachemiss-ev = <0x17>;
+			qcom,core-dev-table =
+				<  300000  300000000 >,
+				<  748800  576000000 >,
+				<  979200  652800000 >,
+				< 1209600  806400000 >,
+				< 1516800  883200000 >,
+				< 1593600  960000000 >,
+				< 1708800 1305600000 >;
+		};
+
+		cpu0_cpu_llcc_latmon: qcom,cpu0-cpu-llcc-latmon {
+			compatible = "qcom,arm-memlat-mon";
+			qcom,cpulist = <&CPU0 &CPU1 &CPU2 &CPU3>;
+			qcom,target-dev = <&cpu0_cpu_llcc_lat>;
+			qcom,cachemiss-ev = <0x2A>;
+			qcom,core-dev-table =
+				<  300000 MHZ_TO_MBPS( 200, 4) >,
+				<  748800 MHZ_TO_MBPS( 451, 4) >,
+				< 1132800 MHZ_TO_MBPS( 547, 4) >,
+				< 1440000 MHZ_TO_MBPS( 768, 4) >,
+				< 1593600 MHZ_TO_MBPS(1017, 4) >;
+		};
+
+		cpu0_computemon: qcom,cpu0-computeon {
+			compatible = "qcom,arm-compute-mon";
+			qcom,cpulist = <&CPU0 &CPU1 &CPU2 &CPU3>;
+			qcom,target-dev = <&cpu0_cpu_ddr_latfloor>;
+			qcom,core-dev-table =
+				< 1708800 MHZ_TO_MBPS(200, 4) >;
+		};
+	};
+
+	cpu4_cpu_llcc_lat: qcom,cpu4-cpu-llcc-lat {
+		compatible = "qcom,devbw";
+		governor = "powersave";
+		qcom,src-dst-ports = <1 512>;
+		qcom,active-only;
+		operating-points-v2 = <&ddr_bw_opp_table>;
+	};
+
+	cpu4_cpu_ddr_latfloor: qcom,cpu4-cpu-ddr-latfloor {
+		compatible = "qcom,devbw";
+		governor = "powersave";
+		qcom,src-dst-ports = <1 512>;
+		qcom,active-only;
+		operating-points-v2 = <&ddr_bw_opp_table>;
+	};
+
+	cpu4_memlat_cpugrp: qcom,cpu4-cpugrp {
+		compatible = "qcom,arm-memlat-cpugrp";
+		qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
+
+		cpu4_cpu_l3_latmon: qcom,cpu4-cpu-l3-latmon {
+			compatible = "qcom,arm-memlat-mon";
+			qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
+			qcom,target-dev = <&cpu4_l3>;
+			qcom,cachemiss-ev = <0x17>;
+			qcom,core-dev-table =
+				<  300000  300000000 >,
+				< 1036800  576000000 >,
+				< 1190400  806400000 >,
+				< 1574400  883200000 >,
+				< 1804800  960000000 >,
+				< 1958400 1305600000 >;
+		};
+
+		cpu4_cpu_llcc_latmon: qcom,cpu4-cpu-llcc-latmon {
+			compatible = "qcom,arm-memlat-mon";
+			qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
+			qcom,target-dev = <&cpu4_cpu_llcc_lat>;
+			qcom,cachemiss-ev = <0x2A>;
+			qcom,core-dev-table =
+				<  300000 MHZ_TO_MBPS( 200, 4) >,
+				<  499200 MHZ_TO_MBPS( 451, 4) >,
+				<  806400 MHZ_TO_MBPS( 547, 4) >,
+				< 1036800 MHZ_TO_MBPS( 768, 4) >,
+				< 1190400 MHZ_TO_MBPS(1017, 4) >,
+				< 1574400 MHZ_TO_MBPS(1296, 4) >,
+				< 1728000 MHZ_TO_MBPS(1555, 4) >,
+				< 1958400 MHZ_TO_MBPS(1804, 4) >;
+		};
+
+		cpu4_computemon: qcom,cpu4-computeon {
+			compatible = "qcom,arm-compute-mon";
+			qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
+			qcom,target-dev = <&cpu4_cpu_ddr_latfloor>;
+			qcom,core-dev-table =
+				< 1881600 MHZ_TO_MBPS(200, 4) >,
+				< 2208000 MHZ_TO_MBPS(681, 4) >;
+		};
+	};
+
+	keepalive_opp_table: keepalive-opp-table {
+		compatible = "operating-points-v2";
+		opp-1 {
+			opp-hz = /bits/ 64 < 1 >;
+		};
 	};
 
 	snoc_cnoc_keepalive: qcom,snoc_cnoc_keepalive {
@@ -1036,138 +1087,13 @@
 		qcom,src-dst-ports = <139 627>;
 		qcom,active-only;
 		status = "ok";
-		qcom,bw-tbl =
-			< 1 >;
-	};
-
-	devfreq_memlat_0: qcom,cpu0-memlat-mon {
-		compatible = "qcom,arm-memlat-mon";
-		qcom,cpulist = <&CPU0 &CPU1 &CPU2 &CPU3>;
-		qcom,target-dev = <&memlat_cpu0>;
-		qcom,cachemiss-ev = <0x2A>;
-		qcom,core-dev-table =
-			<  300000 MHZ_TO_MBPS( 200, 4) >,
-			<  748800 MHZ_TO_MBPS( 451, 4) >,
-			< 1132800 MHZ_TO_MBPS( 547, 4) >,
-			< 1440000 MHZ_TO_MBPS( 768, 4) >,
-			< 1593600 MHZ_TO_MBPS(1017, 4) >;
-	};
-
-	devfreq_memlat_4: qcom,cpu4-memlat-mon {
-		compatible = "qcom,arm-memlat-mon";
-		qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
-		qcom,target-dev = <&memlat_cpu4>;
-		qcom,cachemiss-ev = <0x2A>;
-		qcom,core-dev-table =
-			<  300000 MHZ_TO_MBPS( 200, 4) >,
-			<  499200 MHZ_TO_MBPS( 451, 4) >,
-			<  806400 MHZ_TO_MBPS( 547, 4) >,
-			< 1036800 MHZ_TO_MBPS( 768, 4) >,
-			< 1190400 MHZ_TO_MBPS(1017, 4) >,
-			< 1574400 MHZ_TO_MBPS(1296, 4) >,
-			< 1728000 MHZ_TO_MBPS(1555, 4) >,
-			< 1958400 MHZ_TO_MBPS(1804, 4) >;
-	};
-
-	l3_cpu0: qcom,l3-cpu0 {
-		compatible = "devfreq-simple-dev";
-		clock-names = "devfreq_clk";
-		clocks = <&clock_cpucc L3_CLUSTER0_VOTE_CLK>;
-		governor = "performance";
-	};
-
-	l3_cpu4: qcom,l3-cpu4 {
-		compatible = "devfreq-simple-dev";
-		clock-names = "devfreq_clk";
-		clocks = <&clock_cpucc L3_CLUSTER1_VOTE_CLK>;
-		governor = "performance";
-	};
-
-	devfreq_l3lat_0: qcom,cpu0-l3lat-mon {
-		compatible = "qcom,arm-memlat-mon";
-		qcom,cpulist = <&CPU0 &CPU1 &CPU2 &CPU3>;
-		qcom,target-dev = <&l3_cpu0>;
-		qcom,cachemiss-ev = <0x17>;
-		qcom,core-dev-table =
-			<  300000  300000000 >,
-			<  748800  576000000 >,
-			<  979200  652800000 >,
-			< 1209600  806400000 >,
-			< 1516800  883200000 >,
-			< 1593600  960000000 >,
-			< 1708800 1305600000 >;
-	};
-
-	devfreq_l3lat_4: qcom,cpu4-l3lat-mon {
-		compatible = "qcom,arm-memlat-mon";
-		qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
-		qcom,target-dev = <&l3_cpu4>;
-		qcom,cachemiss-ev = <0x17>;
-		qcom,core-dev-table =
-			<  300000  300000000 >,
-			< 1036800  576000000 >,
-			< 1190400  806400000 >,
-			< 1574400  883200000 >,
-			< 1804800  960000000 >,
-			< 1958400 1305600000 >;
-	};
-
-	l3_cdsp: qcom,l3-cdsp {
-		compatible = "devfreq-simple-dev";
-		clock-names = "devfreq_clk";
-		clocks = <&clock_cpucc L3_MISC_VOTE_CLK>;
-		governor = "powersave";
+		operating-points-v2 = <&keepalive_opp_table>;
 	};
 
 	cpu_pmu: cpu-pmu {
 		compatible = "arm,armv8-pmuv3";
 		qcom,irq-is-percpu;
-		interrupts = <1 5 4>;
-	};
-
-	mincpubw: qcom,mincpubw {
-		compatible = "qcom,devbw";
-		governor = "powersave";
-		qcom,src-dst-ports = <1 512>;
-		qcom,active-only;
-		qcom,bw-tbl =
-			< MHZ_TO_MBPS( 200, 4) >, /* 762 MB/s */
-			< MHZ_TO_MBPS( 300, 4) >, /* 1144 MB/s */
-			< MHZ_TO_MBPS( 451, 4) >, /* 1720 MB/s */
-			< MHZ_TO_MBPS( 547, 4) >, /* 2086 MB/s */
-			< MHZ_TO_MBPS( 681, 4) >, /* 2597 MB/s */
-			< MHZ_TO_MBPS( 768, 4) >, /* 2929 MB/s */
-			< MHZ_TO_MBPS(1017, 4) >, /* 3879 MB/s */
-			< MHZ_TO_MBPS(1296, 4) >, /* 4943 MB/s */
-			< MHZ_TO_MBPS(1555, 4) >, /* 5931 MB/s */
-			< MHZ_TO_MBPS(1804, 4) >; /* 6881 MB/s */
-	};
-
-	devfreq_cpufreq: devfreq-cpufreq {
-		mincpubw-cpufreq {
-			target-dev = <&mincpubw>;
-			cpu-to-dev-map-0 =
-				< 1708800 MHZ_TO_MBPS(200, 4) >;
-			cpu-to-dev-map-4 =
-				< 1881600 MHZ_TO_MBPS(200, 4) >,
-				< 2208000 MHZ_TO_MBPS(681, 4) >;
-		};
-	};
-
-	devfreq_compute: qcom,devfreq-compute {
-		compatible = "qcom,arm-cpu-mon";
-		qcom,cpulist = <&CPU4 &CPU5 &CPU6 &CPU7>;
-		qcom,target-dev = <&mincpubw>;
-		qcom,core-dev-table =
-			< 1881600 MHZ_TO_MBPS(200, 4) >,
-			< 2208000 MHZ_TO_MBPS(681, 4) >;
-	};
-
-	clock_rpmh: qcom,rpmhclk {
-		compatible = "qcom,rpmh-clk-sdm845";
-		#clock-cells = <1>;
-		mboxes = <&apps_rsc 0>;
-		mbox-names = "apps";
+		interrupts = <GIC_PPI 5 IRQ_TYPE_LEVEL_HIGH>;
 	};
 
 	clock_gcc: qcom,gcc@100000 {
@@ -1248,20 +1174,9 @@
 		reg = <0x17970018 0x4>;
 	};
 
-	clock_cpucc: qcom,cpucc@0x17d41000 {
-		compatible = "qcom,clk-cpu-osm";
-		reg = <0x17d41000 0x1400>,
-			<0x17d43000 0x1400>,
-			<0x17d45800 0x1400>;
-		reg-names = "osm_l3_base", "osm_pwrcl_base", "osm_perfcl_base";
-		vdd_l3_mx_ao-supply = <&pm8998_s6_level_ao>;
-		vdd_pwrcl_mx_ao-supply = <&pm8998_s6_level_ao>;
-
-		qcom,mx-turbo-freq = <1478400000 1689600000 3300000001>;
-		l3-devs = <&l3_cpu0 &l3_cpu4 &l3_cdsp &msm_gpu>;
-
-		clock-names = "xo_ao";
-		clocks = <&clock_rpmh RPMH_CXO_CLK_A>;
+	clock_cpucc: qcom,cpucc {
+		compatible = "qcom,dummycc";
+		clock-output-names = "cpucc_clocks";
 		#clock-cells = <1>;
 	};
 
@@ -1286,32 +1201,20 @@
 		mbox-names = "qdss_clk";
 	};
 
-	ufs_ice: ufsice@1d90000 {
-		compatible = "qcom,ice";
-		reg = <0x1d90000 0x8000>;
-		qcom,enable-ice-clk;
-		clock-names = "ufs_core_clk", "bus_clk",
-				"iface_clk", "ice_core_clk";
-		clocks = <&clock_gcc GCC_UFS_PHY_AXI_CLK>,
-			 <&clock_gcc GCC_UFS_MEM_CLKREF_CLK>,
-			 <&clock_gcc GCC_UFS_PHY_AHB_CLK>,
-			 <&clock_gcc GCC_UFS_PHY_ICE_CORE_CLK>;
-		qcom,op-freq-hz = <0>, <0>, <0>, <300000000>;
-		vdd-hba-supply = <&ufs_phy_gdsc>;
-		qcom,msm-bus,name = "ufs_ice_noc";
-		qcom,msm-bus,num-cases = <2>;
-		qcom,msm-bus,num-paths = <1>;
-		qcom,msm-bus,vectors-KBps =
-				<1 650 0 0>,    /* No vote */
-				<1 650 1000 0>; /* Max. bandwidth */
-		qcom,bus-vector-names = "MIN",
-					"MAX";
-		qcom,instance-type = "ufs";
+	cpufreq_hw: qcom,cpufreq-hw {
+		compatible = "qcom,cpufreq-hw";
+		reg = <0x17d43000 0x1400>, <0x17d45800 0x1400>;
+		reg-names = "freq-domain0", "freq-domain1";
+
+		clocks = <&clock_rpmh RPMH_CXO_CLK>, <&clock_gcc GPLL0>;
+		clock-names = "xo", "alternate";
+		qcom,no-accumulative-counter;
+		#freq-domain-cells = <2>;
 	};
 
 	ufsphy_mem: ufsphy_mem@1d87000 {
-		reg = <0x1d87000 0xda8>; /* PHY regs */
-		reg-names = "phy_mem";
+		reg = <0x1d87000 0xda8>, <0x1d90000 0x8000>; /* PHY regs */
+		reg-names = "phy_mem", "ufs_ice";
 		#phy-cells = <0>;
 
 		lanes-per-direction = <2>;
@@ -1328,11 +1231,11 @@
 
 	ufshc_mem: ufshc@1d84000 {
 		compatible = "qcom,ufshc";
-		reg = <0x1d84000 0x2500>;
-		interrupts = <0 265 0>;
+		reg = <0x1d84000 0x2500>, <0x1d90000 0x8000>;
+		reg-names = "ufs_mem", "ufs_ice";
+		interrupts = <GIC_SPI 265 IRQ_TYPE_LEVEL_HIGH>;
 		phys = <&ufsphy_mem>;
 		phy-names = "ufsphy";
-		ufs-qcom-crypto = <&ufs_ice>;
 
 		lanes-per-direction = <2>;
 		dev-ref-clk-freq = <0>; /* 19.2 MHz */
@@ -1441,7 +1344,8 @@
 		reg = <0x8804000 0x1000>;
 		reg-names = "hc_mem";
 
-		interrupts = <0 204 0>, <0 222 0>;
+		interrupts = <GIC_SPI 204 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 222 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "hc_irq", "pwr_irq";
 
 		qcom,bus-width = <4>;
@@ -1530,7 +1434,6 @@
 					  "gpll0_mss_clk", "snoc_axi_clk",
 					  "mnoc_axi_clk";
 
-		interrupts = <0 266 1>;
 		vdd_cx-supply = <&pm8998_s9_level>;
 		vdd_cx-voltage = <RPMH_REGULATOR_LEVEL_TURBO>;
 		vdd_mx-supply = <&pm8998_s6_level>;
@@ -1551,15 +1454,24 @@
 		memory-region = <&pil_modem_mem>;
 		qcom,mem-protect-id = <0xF>;
 
-		/* GPIO inputs from mss */
-		qcom,gpio-err-fatal = <&smp2pgpio_ssr_smp2p_1_in 0 0>;
-		qcom,gpio-err-ready = <&smp2pgpio_ssr_smp2p_1_in 1 0>;
-		qcom,gpio-proxy-unvote = <&smp2pgpio_ssr_smp2p_1_in 2 0>;
-		qcom,gpio-stop-ack = <&smp2pgpio_ssr_smp2p_1_in 3 0>;
-		qcom,gpio-shutdown-ack = <&smp2pgpio_ssr_smp2p_1_in 7 0>;
+		/* Inputs from mss */
+		interrupts-extended = <&intc GIC_SPI 266 IRQ_TYPE_EDGE_RISING>,
+				<&modem_smp2p_in 0 IRQ_TYPE_LEVEL_HIGH>,
+				<&modem_smp2p_in 2 IRQ_TYPE_LEVEL_HIGH>,
+				<&modem_smp2p_in 1 IRQ_TYPE_LEVEL_HIGH>,
+				<&modem_smp2p_in 3 IRQ_TYPE_LEVEL_HIGH>,
+				<&modem_smp2p_in 7 IRQ_TYPE_LEVEL_HIGH>;
 
-		/* GPIO output to mss */
-		qcom,gpio-force-stop = <&smp2pgpio_ssr_smp2p_1_out 0 0>;
+		interrupt-names = "qcom,wdog",
+				"qcom,err-fatal",
+				"qcom,proxy-unvote",
+				"qcom,err-ready",
+				"qcom,stop-ack",
+				"qcom,shutdown-ack";
+
+		/* Outputs to mss */
+		qcom,smem-states = <&modem_smp2p_out 0>;
+		qcom,smem-state-names = "qcom,force-stop";
 
 		mboxes = <&qmp_aop 0>;
 		mbox-names = "mss-pil";
@@ -1572,7 +1484,6 @@
 	qcom,lpass@17300000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x17300000 0x00100>;
-		interrupts = <0 162 1>;
 
 		vdd_cx-supply = <&pm8998_s9_level>;
 		qcom,proxy-reg-names = "vdd_cx";
@@ -1592,14 +1503,22 @@
 		qcom,signal-aop;
 		memory-region = <&pil_adsp_mem>;
 
-		/* GPIO inputs from lpass */
-		qcom,gpio-err-fatal = <&smp2pgpio_ssr_smp2p_2_in 0 0>;
-		qcom,gpio-proxy-unvote = <&smp2pgpio_ssr_smp2p_2_in 2 0>;
-		qcom,gpio-err-ready = <&smp2pgpio_ssr_smp2p_2_in 1 0>;
-		qcom,gpio-stop-ack = <&smp2pgpio_ssr_smp2p_2_in 3 0>;
+		/* Inputs from lpass */
+		interrupts-extended = <&intc GIC_SPI 162 IRQ_TYPE_EDGE_RISING>,
+				<&adsp_smp2p_in 0 IRQ_TYPE_LEVEL_HIGH>,
+				<&adsp_smp2p_in 2 IRQ_TYPE_LEVEL_HIGH>,
+				<&adsp_smp2p_in 1 IRQ_TYPE_LEVEL_HIGH>,
+				<&adsp_smp2p_in 3 IRQ_TYPE_LEVEL_HIGH>;
 
-		/* GPIO output to lpass */
-		qcom,gpio-force-stop = <&smp2pgpio_ssr_smp2p_2_out 0 0>;
+		interrupt-names = "qcom,wdog",
+				"qcom,err-fatal",
+				"qcom,proxy-unvote",
+				"qcom,err-ready",
+				"qcom,stop-ack";
+
+		/* Outputs to lpass */
+		qcom,smem-states = <&adsp_smp2p_out 0>;
+		qcom,smem-state-names = "qcom,force-stop";
 
 		mboxes = <&qmp_aop 0>;
 		mbox-names = "adsp-pil";
@@ -1608,7 +1527,6 @@
 	qcom,ssc@5c00000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x5c00000 0x4000>;
-		interrupts = <0 494 1>;
 
 		vdd_cx-supply = <&pm8998_l27_level>;
 		qcom,vdd_cx-uV-uA = <RPMH_REGULATOR_LEVEL_TURBO 0>;
@@ -1631,14 +1549,22 @@
 		status = "ok";
 		memory-region = <&pil_slpi_mem>;
 
-		/* GPIO inputs from ssc */
-		qcom,gpio-err-fatal = <&smp2pgpio_ssr_smp2p_3_in 0 0>;
-		qcom,gpio-proxy-unvote = <&smp2pgpio_ssr_smp2p_3_in 2 0>;
-		qcom,gpio-err-ready = <&smp2pgpio_ssr_smp2p_3_in 1 0>;
-		qcom,gpio-stop-ack = <&smp2pgpio_ssr_smp2p_3_in 3 0>;
+		/* Inputs from ssc */
+		interrupts-extended = <&intc GIC_SPI 494 IRQ_TYPE_EDGE_RISING>,
+				<&dsps_smp2p_in 0 IRQ_TYPE_LEVEL_HIGH>,
+				<&dsps_smp2p_in 2 IRQ_TYPE_LEVEL_HIGH>,
+				<&dsps_smp2p_in 1 IRQ_TYPE_LEVEL_HIGH>,
+				<&dsps_smp2p_in 3 IRQ_TYPE_LEVEL_HIGH>;
 
-		/* GPIO output to ssc */
-		qcom,gpio-force-stop = <&smp2pgpio_ssr_smp2p_3_out 0 0>;
+		interrupt-names = "qcom,wdog",
+				"qcom,err-fatal",
+				"qcom,proxy-unvote",
+				"qcom,err-ready",
+				"qcom,stop-ack";
+
+		/* Outputs to ssc */
+		qcom,smem-states = <&dsps_smp2p_out 0>;
+		qcom,smem-state-names = "qcom,force-stop";
 
 		mboxes = <&qmp_aop 0>;
 		mbox-names = "slpi-pil";
@@ -1650,19 +1576,18 @@
 		reg = <0x171c0000 0x2c000>,
 			<0x17184000 0x2a000>;
 		reg-names = "slimbus_physical", "slimbus_bam_physical";
-		interrupts = <0 163 0>, <0 164 0>;
+		interrupts = <GIC_SPI 163 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 164 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "slimbus_irq", "slimbus_bam_irq";
 		qcom,apps-ch-pipes = <0x780000>;
 		qcom,ea-pc = <0x270>;
 		qcom,iommu-s1-bypass;
-
-		iommu_slim_aud_ctrl_cb: qcom,iommu_slim_ctrl_cb {
-			compatible = "qcom,iommu-slim-ctrl-cb";
-			iommus = <&apps_smmu 0x1806 0x0>,
-				 <&apps_smmu 0x180d 0x0>,
-				 <&apps_smmu 0x180e 0x1>,
-				 <&apps_smmu 0x1810 0x1>;
-		};
+		iommus = <&apps_smmu 0x1806 0x0>,
+			 <&apps_smmu 0x180d 0x0>,
+			 <&apps_smmu 0x180e 0x1>,
+			 <&apps_smmu 0x1810 0x1>;
+		qcom,iommu-dma-addr-pool = <0x40000000 0xc0000000>;
+		qcom,iommu-dma = "atomic";
 	};
 
 	slim_qca: slim@17240000 {
@@ -1672,14 +1597,13 @@
 		reg = <0x17240000 0x2c000>,
 			<0x17204000 0x20000>;
 		reg-names = "slimbus_physical", "slimbus_bam_physical";
-		interrupts = <0 291 0>, <0 292 0>;
+		interrupts = <GIC_SPI 291 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 292 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "slimbus_irq", "slimbus_bam_irq";
 		qcom,iommu-s1-bypass;
-
-		iommu_slim_qca_ctrl_cb: qcom,iommu_slim_ctrl_cb {
-			compatible = "qcom,iommu-slim-ctrl-cb";
-			iommus = <&apps_smmu 0x1813 0x0>;
-		};
+		iommus = <&apps_smmu 0x1813 0x0>;
+		qcom,iommu-dma-addr-pool = <0x40000000 0xc0000000>;
+		qcom,iommu-dma = "atomic";
 
 		/* Slimbus Slave DT for WCN3990 */
 		btfmslim_codec: wcn3990 {
@@ -1711,7 +1635,7 @@
 		      <0x1882014 0x4>;
 		reg-names = "sp2soc_irq_status", "sp2soc_irq_clr",
 			    "sp2soc_irq_mask", "rmb_err", "rmb_err_spare2";
-		interrupts = <0 352 1>;
+		interrupts = <GIC_SPI 352 IRQ_TYPE_EDGE_RISING>;
 
 		vdd_cx-supply = <&pm8998_s9_level>;
 		qcom,proxy-reg-names = "vdd_cx";
@@ -1740,9 +1664,10 @@
 		compatible = "qcom,msm-watchdog";
 		reg = <0x17980000 0x1000>;
 		reg-names = "wdt-base";
-		interrupts = <0 0 0>, <0 1 0>;
-		qcom,bark-time = <20000>;
-		qcom,pet-time = <15000>;
+		interrupts = <GIC_SPI 0 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 1 IRQ_TYPE_LEVEL_HIGH>;
+		qcom,bark-time = <11000>;
+		qcom,pet-time = <9360>;
 		qcom,ipi-ping;
 		qcom,wakeup-enable;
 	};
@@ -1750,7 +1675,6 @@
 	qcom,turing@8300000 {
 		compatible = "qcom,pil-tz-generic";
 		reg = <0x8300000 0x100000>;
-		interrupts = <0 578 1>;
 
 		vdd_cx-supply = <&pm8998_s9_level>;
 		qcom,proxy-reg-names = "vdd_cx";
@@ -1769,15 +1693,22 @@
 		qcom,signal-aop;
 		memory-region = <&pil_cdsp_mem>;
 
-		/* GPIO inputs from turing */
-		qcom,gpio-err-fatal = <&smp2pgpio_ssr_smp2p_5_in 0 0>;
-		qcom,gpio-proxy-unvote = <&smp2pgpio_ssr_smp2p_5_in 2 0>;
-		qcom,gpio-err-ready = <&smp2pgpio_ssr_smp2p_5_in 1 0>;
-		qcom,gpio-stop-ack = <&smp2pgpio_ssr_smp2p_5_in 3 0>;
+		/* Inputs from turing */
+		interrupts-extended = <&intc GIC_SPI 578 IRQ_TYPE_EDGE_RISING>,
+				<&cdsp_smp2p_in 0 IRQ_TYPE_LEVEL_HIGH>,
+				<&cdsp_smp2p_in 2 IRQ_TYPE_LEVEL_HIGH>,
+				<&cdsp_smp2p_in 1 IRQ_TYPE_LEVEL_HIGH>,
+				<&cdsp_smp2p_in 3 IRQ_TYPE_LEVEL_HIGH>;
 
-		/* GPIO output to turing*/
-		qcom,gpio-force-stop = <&smp2pgpio_ssr_smp2p_5_out 0 0>;
-		status = "ok";
+		interrupt-names = "qcom,wdog",
+				"qcom,err-fatal",
+				"qcom,proxy-unvote",
+				"qcom,err-ready",
+				"qcom,stop-ack";
+
+		/* Outputs to turing */
+		qcom,smem-states = <&cdsp_smp2p_out 0>;
+		qcom,smem-state-names = "qcom,force-stop";
 
 		mboxes = <&qmp_aop 0>;
 		mbox-names = "cdsp-pil";
@@ -1794,6 +1725,14 @@
 		clock-frequency = <32768>;
 	};
 
+	qcom,smp2p_sleepstate {
+		compatible = "qcom,smp2p-sleepstate";
+		qcom,smem-states = <&sleepstate_smp2p_out 0>;
+		interrupt-parent = <&sleepstate_smp2p_in>;
+		interrupts = <0 IRQ_TYPE_LEVEL_HIGH>;
+		interrupt-names = "smp2p-sleepstate-in";
+	};
+
 	qcom,msm-cdsp-loader {
 		compatible = "qcom,cdsp-loader";
 		qcom,proc-img-to-load = "cdsp";
@@ -1807,53 +1746,70 @@
 	qcom,msm_fastrpc {
 		compatible = "qcom,msm-fastrpc-compute";
 		qcom,rpc-latency-us = <611>;
+		qcom,qos-cores = <0 1 2 3>;
 
 		qcom,msm_fastrpc_compute_cb1 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1401 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb2 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1402 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb3 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1403 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb4 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1404 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb5 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1405 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb6 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1406 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb7 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1407 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb8 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "cdsprpc-smd";
 			iommus = <&apps_smmu 0x1408 0x30>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb9 {
@@ -1861,6 +1817,9 @@
 			label = "cdsprpc-smd";
 			qcom,secure-context-bank;
 			iommus = <&apps_smmu 0x1409 0x30>;
+			qcom,iommu-dma-addr-pool = <0x60000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
+			qcom,iommu-vmid = <0xA>;	/* VMID_CP_PIXEL */
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb10 {
@@ -1868,18 +1827,25 @@
 			label = "cdsprpc-smd";
 			qcom,secure-context-bank;
 			iommus = <&apps_smmu 0x140A 0x30>;
+			qcom,iommu-dma-addr-pool = <0x60000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
+			qcom,iommu-vmid = <0xA>;	/* VMID_CP_PIXEL */
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb11 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "adsprpc-smd";
 			iommus = <&apps_smmu 0x1823 0x0>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 		qcom,msm_fastrpc_compute_cb12 {
 			compatible = "qcom,msm-fastrpc-compute-cb";
 			label = "adsprpc-smd";
 			iommus = <&apps_smmu 0x1824 0x0>;
+			qcom,iommu-dma-addr-pool = <0x80000000 0x78000000>;
+			qcom,iommu-faults = "stall-disable", "HUPCF";
 			dma-coherent;
 		};
 	};
@@ -1894,11 +1860,6 @@
 		mem_dump_table@10 {
 			compatible = "qcom,msm-imem-mem_dump_table";
 			reg = <0x10 8>;
-		};
-
-		dload_type@18 {
-			compatible = "qcom,msm-imem-dload-type";
-			reg = <0x18 4>;
 		};
 
 		restart_reason@65c {
@@ -2081,11 +2042,11 @@
 	};
 
 	kryo3xx-erp {
-		compatible = "arm,arm64-kryo3xx-cpu-erp";
-		interrupts = <1 6 4>,
-			     <1 7 4>,
-			     <0 34 4>,
-			     <0 35 4>;
+		compatible = "arm,arm64-kryo-cpu-erp";
+		interrupts = <GIC_PPI 6 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_PPI 7 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 34 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>;
 
 		interrupt-names = "l1-l2-faultirq",
 				  "l1-l2-errirq",
@@ -2093,32 +2054,11 @@
 				  "l3-scu-faultirq";
 	};
 
-	qcom,llcc@1100000 {
-		compatible = "qcom,llcc-core", "syscon", "simple-mfd";
-		reg = <0x1100000 0x250000>;
-		reg-names = "llcc_base";
-		qcom,llcc-banks-off = <0x0 0x80000 0x100000 0x180000>;
-		qcom,llcc-broadcast-off = <0x200000>;
-
-		llcc: qcom,sdm845-llcc {
-			compatible = "qcom,sdm845-llcc";
-			#cache-cells = <1>;
-			max-slices = <32>;
-		};
-
-		qcom,llcc-perfmon {
-			compatible = "qcom,llcc-perfmon";
-		};
-
-		qcom,llcc-erp {
-			compatible = "qcom,llcc-erp";
-			interrupt-names = "ecc_irq";
-			interrupts = <GIC_SPI 582 IRQ_TYPE_LEVEL_HIGH>;
-		};
-
-		qcom,llcc-amon {
-			compatible = "qcom,llcc-amon";
-		};
+	cache-controller@1100000 {
+		compatible = "qcom,sdm845-llcc";
+		reg = <0x01100000 0x200000>, <0x01300000 0x50000>;
+		reg-names = "llcc_base", "llcc_broadcast_base";
+		cap-based-alloc-and-pwr-collapse;
 
 		LLCC_1: llcc_1_dcache {
 			qcom,dump-size = <0x1141c0>;
@@ -2143,30 +2083,21 @@
 		qcom,num-locks = <8>;
 	};
 
-	qcom,smem@86000000 {
-		compatible = "qcom,smem";
-		reg = <0x86000000 0x200000>,
-			<0x17911008 0x4>,
-			<0x778000 0x7000>,
-			<0x1fd4000 0x8>;
-		reg-names = "smem", "irq-reg-base", "aux-mem1",
-			"smem_targ_info_reg";
-		qcom,mpu-enabled;
+	tcsr_mutex_block: syscon@1f40000 {
+		compatible = "syscon";
+		reg = <0x1f40000 0x20000>;
 	};
 
-	qcom,glink-mailbox-xprt-spss@1885008 {
-		compatible = "qcom,glink-mailbox-xprt";
-		reg = <0x1885008 0x8>,
-			<0x1885010 0x4>,
-			<0x188501c 0x4>,
-			<0x1886008 0x4>;
-		reg-names = "mbox-loc-addr", "mbox-loc-size", "irq-reg-base",
-				"irq-rx-reset";
-		qcom,irq-mask = <0x1>;
-		interrupts = <0 348 4>;
-		label = "spss";
-		qcom,tx-ring-size = <0x400>;
-		qcom,rx-ring-size = <0x400>;
+	tcsr_mutex: hwlock {
+		compatible = "qcom,tcsr-mutex";
+		syscon = <&tcsr_mutex_block 0 0x1000>;
+		#hwlock-cells = <1>;
+	};
+
+	smem: qcom,smem {
+		compatible = "qcom,smem";
+		memory-region = <&smem_mem>;
+		hwlocks = <&tcsr_mutex 3>;
 	};
 
 	qmp_aop: qcom,qmp-aop@c300000 {
@@ -2175,225 +2106,340 @@
 		reg = <0xc300000 0x100000>,
 			<0x1799000c 0x4>;
 		reg-names = "msgram", "irq-reg-base";
+		mboxes = <&apss_shared 0>;
+		mbox-names = "aop_qmp";
 		qcom,irq-mask = <0x1>;
-		interrupts = <0 389 1>;
+		interrupts = <GIC_SPI 389 IRQ_TYPE_EDGE_RISING>;
+		qcom,early-boot;
 		priority = <0>;
 		mbox-desc-offset = <0x0>;
 		#mbox-cells = <1>;
 	};
 
-	apps_rsc: mailbox@179e0000 {
-		compatible = "qcom,tcs-drv";
-		label = "apps_rsc";
-		reg = <0x179e0000 0x100>, <0x179e0d00 0x3000>;
-		interrupts = <0 5 0>;
+	apss_shared: mailbox@17990000 {
+		compatible = "qcom,sdm845-apss-shared";
+		reg = <0x17990000 0x1000>;
 		#mbox-cells = <1>;
+	};
+
+	apps_rsc: rsc@179c0000 {
+		compatible = "qcom,rpmh-rsc";
+		label = "apps_rsc";
+		reg = <0x179c0000 0x10000>,
+		      <0x179d0000 0x10000>,
+		      <0x179e0000 0x10000>;
+		reg-names = "drv-0", "drv-1", "drv-2";
+		interrupts = <GIC_SPI 3 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 4 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 5 IRQ_TYPE_LEVEL_HIGH>;
+		qcom,tcs-offset = <0xd00>;
 		qcom,drv-id = <2>;
 		qcom,tcs-config = <ACTIVE_TCS  2>,
 				<SLEEP_TCS     3>,
 				<WAKE_TCS      3>,
 				<CONTROL_TCS   1>;
+
+		msm_bus_apps_rsc {
+			compatible = "qcom,msm-bus-rsc";
+			qcom,msm-bus-id = <MSM_BUS_RSC_APPS>;
+		};
+
+		system_pm {
+			compatible = "qcom,system-pm";
+		};
+
+		clock_rpmh: qcom,rpmhclk {
+			compatible = "qcom,sdm845-rpmh-clk";
+			#clock-cells = <1>;
+		};
 	};
 
-	disp_rsc: mailbox@af20000 {
-		compatible = "qcom,tcs-drv";
+	disp_rsc: rsc@af20000 {
+		compatible = "qcom,rpmh-rsc";
 		label = "display_rsc";
-		reg = <0xaf20000 0x100>, <0xaf21c00 0x3000>;
-		interrupts = <0 129 0>;
-		#mbox-cells = <1>;
+		reg = <0xaf20000 0x10000>;
+		reg-names = "drv-0";
+		interrupts = <GIC_SPI 129 IRQ_TYPE_LEVEL_HIGH>;
+		qcom,tcs-offset = <0x1c00>;
 		qcom,drv-id = <0>;
-		qcom,tcs-config = <SLEEP_TCS 1>,
+		qcom,tcs-config = <ACTIVE_TCS  0>,
+				<SLEEP_TCS 1>,
 				<WAKE_TCS    1>,
-				<ACTIVE_TCS  0>,
 				<CONTROL_TCS 1>;
+
+		msm_bus_disp_rsc {
+			compatible = "qcom,msm-bus-rsc";
+			qcom,msm-bus-id = <MSM_BUS_RSC_DISP>;
+		};
+
+		sde_rsc_rpmh {
+			compatible = "qcom,sde-rsc-rpmh";
+			cell-index = <0>;
+		};
 	};
 
-	system_pm {
-		compatible = "qcom,system-pm";
-		mboxes = <&apps_rsc 0>;
+	sp_scsr: mailbox@188501c {
+		compatible = "qcom,sdm845-spcs-global";
+		reg = <0x188501c 0x4>;
+		#mbox-cells = <1>;
 	};
 
-	qcom,glink-smem-native-xprt-modem@86000000 {
-		compatible = "qcom,glink-smem-native-xprt";
-		reg = <0x86000000 0x200000>,
-			<0x1799000c 0x4>;
-		reg-names = "smem", "irq-reg-base";
-		qcom,irq-mask = <0x1000>;
-		interrupts = <GIC_SPI 449 IRQ_TYPE_EDGE_RISING>;
-		label = "mpss";
+	sp_scsr_block: syscon@1880000 {
+		compatible = "syscon";
+		reg = <0x1880000 0x10000>;
 	};
 
-	qcom,glink-smem-native-xprt-adsp@86000000 {
-		compatible = "qcom,glink-smem-native-xprt";
-		reg = <0x86000000 0x200000>,
-			<0x1799000c 0x4>;
-		reg-names = "smem", "irq-reg-base";
-		qcom,irq-mask = <0x100>;
-		interrupts = <GIC_SPI 156 IRQ_TYPE_EDGE_RISING>;
-		label = "lpass";
-		cpu-affinity = <1 2>;
-		qcom,qos-config = <&glink_qos_adsp>;
-		qcom,ramp-time = <0xaf>;
+	intsp: qcom,qsee_irq {
+		#address-cells = <0>;
+		compatible = "qcom,sdm845-qsee-irq";
+
+		syscon = <&sp_scsr_block>;
+		interrupts = <GIC_SPI 348 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 349 IRQ_TYPE_LEVEL_HIGH>;
+
+		interrupt-names = "sp_ipc0",
+				  "sp_ipc1";
+
+		interrupt-controller;
+		#interrupt-cells = <3>;
 	};
 
-	glink_qos_adsp: qcom,glink-qos-config-adsp {
-		compatible = "qcom,glink-qos-config";
-		qcom,flow-info = <0x3c 0x0>,
-				<0x3c 0x0>,
-				<0x3c 0x0>,
-				<0x3c 0x0>;
-		qcom,mtu-size = <0x800>;
-		qcom,tput-stats-cycle = <0xa>;
+	qcom,glink {
+		compatible = "qcom,glink";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		glink_modem: modem {
+			qcom,remote-pid = <1>;
+			transport = "smem";
+			mboxes = <&apss_shared 12>;
+			mbox-names = "mpss_smem";
+			interrupts = <GIC_SPI 449 IRQ_TYPE_EDGE_RISING>;
+
+			label = "modem";
+			qcom,glink-label = "mpss";
+
+			qcom,modem_qrtr {
+				qcom,glink-channels = "IPCRTR";
+				qcom,low-latency;
+				qcom,intents = <0x800  5
+						0x2000 3
+						0x4400 2>;
+			};
+
+			qcom,msm_fastrpc_rpmsg {
+				compatible = "qcom,msm-fastrpc-rpmsg";
+				qcom,glink-channels = "fastrpcglink-apps-dsp";
+				qcom,intents = <0x64 64>;
+			};
+
+			qcom,modem_ds {
+				qcom,glink-channels = "DS";
+				qcom,intents = <0x4000 2>;
+			};
+
+			qcom,modem_glink_ssr {
+				qcom,glink-channels = "glink_ssr";
+				qcom,notify-edges = <&glink_adsp>,
+						    <&glink_slpi>,
+							<&glink_cdsp>,
+							<&glink_spss>;
+			};
+		};
+
+		glink_adsp: adsp {
+			qcom,remote-pid = <2>;
+			transport = "smem";
+			mboxes = <&apss_shared 8>;
+			mbox-names = "adsp_smem";
+			interrupts = <GIC_SPI 156 IRQ_TYPE_EDGE_RISING>;
+
+			label = "adsp";
+			qcom,glink-label = "lpass";
+
+			qcom,adsp_qrtr {
+				qcom,glink-channels = "IPCRTR";
+				qcom,low-latency;
+				qcom,intents = <0x800  5
+						0x2000 3
+						0x4400 2>;
+			};
+
+			qcom,apr_tal_rpmsg {
+				qcom,glink-channels = "apr_audio_svc";
+				qcom,intents = <0x200 20>;
+			};
+
+			qcom,msm_fastrpc_rpmsg {
+				compatible = "qcom,msm-fastrpc-rpmsg";
+				qcom,glink-channels = "fastrpcglink-apps-dsp";
+				qcom,intents = <0x64 64>;
+			};
+
+			qcom,adsp_glink_ssr {
+				qcom,glink-channels = "glink_ssr";
+				qcom,notify-edges = <&glink_modem>,
+						    <&glink_slpi>,
+						    <&glink_cdsp>;
+			};
+		};
+
+		glink_slpi: dsps {
+			qcom,remote-pid = <3>;
+			transport = "smem";
+			mboxes = <&apss_shared 24>;
+			mbox-names = "dsps_smem";
+			interrupts = <GIC_SPI 170 IRQ_TYPE_EDGE_RISING>;
+
+			label = "slpi";
+			qcom,glink-label = "dsps";
+
+			qcom,slpi_qrtr {
+				qcom,glink-channels = "IPCRTR";
+				qcom,low-latency;
+				qcom,intents = <0x800  5
+						0x2000 3
+						0x4400 2>;
+			};
+
+			qcom,msm_fastrpc_rpmsg {
+				compatible = "qcom,msm-fastrpc-rpmsg";
+				qcom,glink-channels = "fastrpcglink-apps-dsp";
+				qcom,intents = <0x64 64>;
+			};
+
+			qcom,slpi_glink_ssr {
+				qcom,glink-channels = "glink_ssr";
+				qcom,notify-edges = <&glink_modem>,
+						    <&glink_adsp>,
+						    <&glink_cdsp>;
+			};
+		};
+
+		glink_cdsp: cdsp {
+			qcom,remote-pid = <5>;
+			transport = "smem";
+			mboxes = <&apss_shared 4>;
+			mbox-names = "cdsp_smem";
+			interrupts = <GIC_SPI 574 IRQ_TYPE_EDGE_RISING>;
+
+			label = "cdsp";
+			qcom,glink-label = "cdsp";
+
+			qcom,cdsp_qrtr {
+				qcom,glink-channels = "IPCRTR";
+				qcom,intents = <0x800  5
+						0x2000 3
+						0x4400 2>;
+			};
+
+			qcom,msm_fastrpc_rpmsg {
+				compatible = "qcom,msm-fastrpc-rpmsg";
+				qcom,glink-channels = "fastrpcglink-apps-dsp";
+				qcom,intents = <0x64 64>;
+			};
+
+			qcom,msm_cdsprm_rpmsg {
+				compatible = "qcom,msm-cdsprm-rpmsg";
+				qcom,glink-channels = "cdsprmglink-apps-dsp";
+				qcom,intents = <0x20 12>;
+
+				qcom,cdsp-cdsp-l3-gov {
+					compatible = "qcom,cdsp-l3";
+					qcom,target-dev = <&cdsp_l3>;
+				};
+
+				msm_cdsp_rm: qcom,msm_cdsp_rm {
+					compatible = "qcom,msm-cdsp-rm";
+					qcom,qos-latency-us = <100>;
+					qcom,qos-maxhold-ms = <20>;
+				};
+			};
+
+			qcom,cdsp_glink_ssr {
+				qcom,glink-channels = "glink_ssr";
+				qcom,notify-edges = <&glink_modem>,
+						    <&glink_adsp>,
+							<&glink_slpi>;
+			};
+		};
+
+		glink_spss: spss {
+			qcom,remote-pid = <8>;
+			transport = "spss";
+			mboxes = <&sp_scsr 0>;
+			mbox-names = "spss_spss";
+			interrupt-parent = <&intsp>;
+			interrupts = <GIC_SPI 0 IRQ_TYPE_LEVEL_HIGH>;
+
+			reg = <0x1885008 0x8>,
+			      <0x1885010 0x4>;
+			reg-names = "qcom,spss-addr",
+				    "qcom,spss-size";
+
+			label = "spss";
+			qcom,glink-label = "spss";
+
+			qcom,spss_glink_ssr {
+				qcom,glink-channels = "glink_ssr";
+				qcom,notify-edges = <&glink_modem>;
+			};
+		};
+
+		glink_spi_xprt_wdsp: wdsp {
+			transport = "spi";
+			tx-descriptors = <0x12000 0x12004>;
+			rx-descriptors = <0x1200c 0x12010>;
+
+			label = "wdsp";
+			qcom,glink-label = "wdsp";
+
+			qcom,wdsp_ctrl {
+				qcom,glink-channels = "g_glink_ctrl";
+				qcom,intents = <0x400 1>;
+			};
+
+			qcom,wdsp_ild {
+				qcom,glink-channels =
+					"g_glink_persistent_data_ild";
+			};
+
+			qcom,wdsp_nild {
+				qcom,glink-channels =
+					"g_glink_persistent_data_nild";
+			};
+
+			qcom,wdsp_data {
+				qcom,glink-channels = "g_glink_audio_data";
+				qcom,intents = <0x1000 2>;
+			};
+
+			qcom,diag_data {
+				qcom,glink-channels = "DIAG_DATA";
+				qcom,intents = <0x4000 2>;
+			};
+
+			qcom,diag_ctrl {
+				qcom,glink-channels = "DIAG_CTRL";
+				qcom,intents = <0x4000 1>;
+			};
+
+			qcom,diag_cmd {
+				qcom,glink-channels = "DIAG_CMD";
+				qcom,intents = <0x4000 1 >;
+			};
+		};
 	};
 
-	qcom,glink-smem-native-xprt-dsps@86000000 {
-		compatible = "qcom,glink-smem-native-xprt";
-		reg = <0x86000000 0x200000>,
-			<0x1799000c 0x4>;
-		reg-names = "smem", "irq-reg-base";
-		qcom,irq-mask = <0x1000000>;
-		interrupts = <GIC_SPI 170 IRQ_TYPE_EDGE_RISING>;
-		label = "dsps";
-	};
-
-	glink_spi_xprt_wdsp: qcom,glink-spi-xprt-wdsp {
-		compatible = "qcom,glink-spi-xprt";
-		label = "wdsp";
-		qcom,remote-fifo-config = <&glink_fifo_wdsp>;
-		qcom,qos-config = <&glink_qos_wdsp>;
-		qcom,ramp-time = <0x10>,
-				     <0x20>,
-				     <0x30>,
-				     <0x40>;
-	};
-
-	glink_fifo_wdsp: qcom,glink-fifo-config-wdsp {
-		compatible = "qcom,glink-fifo-config";
-		qcom,out-read-idx-reg = <0x12000>;
-		qcom,out-write-idx-reg = <0x12004>;
-		qcom,in-read-idx-reg = <0x1200C>;
-		qcom,in-write-idx-reg = <0x12010>;
-	};
-
-	glink_qos_wdsp: qcom,glink-qos-config-wdsp {
-		compatible = "qcom,glink-qos-config";
-		qcom,flow-info = <0x80 0x0>,
-				 <0x70 0x1>,
-				 <0x60 0x2>,
-				 <0x50 0x3>;
-		qcom,mtu-size = <0x800>;
-		qcom,tput-stats-cycle = <0xa>;
-	};
-
-	qcom,glink-smem-native-xprt-cdsp@86000000 {
-		compatible = "qcom,glink-smem-native-xprt";
-		reg = <0x86000000 0x200000>,
-			<0x1799000c 0x4>;
-		reg-names = "smem", "irq-reg-base";
-		qcom,irq-mask = <0x10>;
-		interrupts = <GIC_SPI 574 IRQ_TYPE_EDGE_RISING>;
-		label = "cdsp";
-	};
-
-	glink_mpss: qcom,glink-ssr-modem {
-		compatible = "qcom,glink_ssr";
-		label = "modem";
-		qcom,edge = "mpss";
-		qcom,notify-edges = <&glink_lpass>, <&glink_dsps>,
-				    <&glink_cdsp>, <&glink_spss>;
-		qcom,xprt = "smem";
-	};
-
-	glink_lpass: qcom,glink-ssr-adsp {
-		compatible = "qcom,glink_ssr";
-		label = "adsp";
-		qcom,edge = "lpass";
-		qcom,notify-edges = <&glink_mpss>, <&glink_dsps>, <&glink_cdsp>;
-		qcom,xprt = "smem";
-	};
-
-	glink_dsps: qcom,glink-ssr-dsps {
-		compatible = "qcom,glink_ssr";
-		label = "slpi";
-		qcom,edge = "dsps";
-		qcom,notify-edges = <&glink_mpss>, <&glink_lpass>,
-				    <&glink_cdsp>;
-		qcom,xprt = "smem";
-	};
-
-	glink_cdsp: qcom,glink-ssr-cdsp {
-		compatible = "qcom,glink_ssr";
-		label = "cdsp";
-		qcom,edge = "cdsp";
-		qcom,notify-edges = <&glink_mpss>, <&glink_lpass>,
-				    <&glink_dsps>;
-		qcom,xprt = "smem";
-	};
-
-	glink_spss: qcom,glink-ssr-spss {
-		compatible = "qcom,glink_ssr";
-		label = "spss";
-		qcom,edge = "spss";
-		qcom,notify-edges = <&glink_mpss>;
-		qcom,xprt = "mailbox";
-	};
-
-	qcom,ipc_router {
-		compatible = "qcom,ipc_router";
-		qcom,node-id = <1>;
-	};
-
-	qcom,ipc_router_modem_xprt {
-		compatible = "qcom,ipc_router_glink_xprt";
-		qcom,ch-name = "IPCRTR";
-		qcom,xprt-remote = "mpss";
-		qcom,glink-xprt = "smem";
-		qcom,xprt-linkid = <1>;
-		qcom,xprt-version = <1>;
-		qcom,fragmented-data;
-	};
-
-	qcom,ipc_router_q6_xprt {
-		compatible = "qcom,ipc_router_glink_xprt";
-		qcom,ch-name = "IPCRTR";
-		qcom,xprt-remote = "lpass";
-		qcom,glink-xprt = "smem";
-		qcom,xprt-linkid = <1>;
-		qcom,xprt-version = <1>;
-		qcom,fragmented-data;
-	};
-
-	qcom,ipc_router_dsps_xprt {
-		compatible = "qcom,ipc_router_glink_xprt";
-		qcom,ch-name = "IPCRTR";
-		qcom,xprt-remote = "dsps";
-		qcom,glink-xprt = "smem";
-		qcom,xprt-linkid = <1>;
-		qcom,xprt-version = <1>;
-		qcom,fragmented-data;
-		qcom,dynamic-wakeup-source;
-		qcom,low-latency-xprt;
-	};
-
-	qcom,ipc_router_cdsp_xprt {
-		compatible = "qcom,ipc_router_glink_xprt";
-		qcom,ch-name = "IPCRTR";
-		qcom,xprt-remote = "cdsp";
-		qcom,glink-xprt = "smem";
-		qcom,xprt-linkid = <1>;
-		qcom,xprt-version = <1>;
-		qcom,fragmented-data;
-	};
-
-	qcom,qsee_ipc_irq_bridge {
+	qcom,qsee_irq_bridge {
 		compatible = "qcom,qsee-ipc-irq-bridge";
 
 		qcom,qsee-ipc-irq-spss {
-			qcom,rx-irq-clr = <0x1888008 0x4>;
-			qcom,rx-irq-clr-mask = <0x1>;
 			qcom,dev-name = "qsee_ipc_irq_spss";
-			interrupts = <0 349 4>;
 			label = "spss";
+			interrupt-parent = <&intsp>;
+			interrupts = <GIC_PPI 0 IRQ_TYPE_LEVEL_HIGH>;
 		};
 	};
 
@@ -2416,6 +2462,7 @@
 		qcom,spss-test-firmware-name = "spss1t";  /* 8 chars max */
 		qcom,spss-prod-firmware-name = "spss1p";  /* 8 chars max */
 		qcom,spss-debug-reg-addr = <0x01886020>;
+		qcom,no-cmac-and-iar-feature-support;
 		status = "ok";
 	};
 
@@ -2480,7 +2527,7 @@
 	};
 
 	qcom,sps {
-		compatible = "qcom,msm_sps_4k";
+		compatible = "qcom,msm-sps-4k";
 		qcom,pipe-attr-ee;
 	};
 
@@ -2496,6 +2543,7 @@
 		compatible = "qcom,qseecom";
 		reg = <0x86d00000 0x2200000>;
 		reg-names = "secapp-region";
+		memory-region = <&qseecom_mem>;
 		qcom,hlos-num-ce-hw-instances = <1>;
 		qcom,hlos-ce-hw-instance = <0>;
 		qcom,qsee-ce-hw-instance = <0>;
@@ -2550,7 +2598,7 @@
 		reg = <0x1de0000 0x20000>,
 			<0x1dc4000 0x24000>;
 		reg-names = "crypto-base","crypto-bam-base";
-		interrupts = <0 272 0>;
+		interrupts = <GIC_SPI 272 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,bam-pipe-pair = <3>;
 		qcom,ce-hw-instance = <0>;
 		qcom,ce-device = <0>;
@@ -2574,6 +2622,7 @@
 		qcom,smmu-s1-enable;
 		iommus = <&apps_smmu 0x706 0x1>,
 			 <&apps_smmu 0x716 0x1>;
+		qcom,iommu-dma = "atomic";
 
 		qcom_cedev_ns_cb {
 			compatible = "qcom,qcedev,context-bank";
@@ -2591,6 +2640,7 @@
 			       <&apps_smmu 0x71c 0>,
 			       <&apps_smmu 0x71d 0>,
 			       <&apps_smmu 0x71e 0>;
+			qcom,iommu-vmid = <0x9>; /* VMID_CP_BITSTREAM */
 			virtual-addr = <0x60200000>;
 			virtual-size = <0x40000000>;
 			qcom,secure-context-bank;
@@ -2606,7 +2656,7 @@
 		reg = <0x1de0000 0x20000>,
 			 <0x1dc4000 0x24000>;
 		reg-names = "crypto-base","crypto-bam-base";
-		interrupts = <0 272 0>;
+		interrupts = <GIC_SPI 272 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,bam-pipe-pair = <2>;
 		qcom,ce-hw-instance = <0>;
 		qcom,ce-device = <0>;
@@ -2636,6 +2686,7 @@
 		qcom,smmu-s1-enable;
 		iommus = <&apps_smmu 0x704 0x1>,
 			 <&apps_smmu 0x714 0x1>;
+		qcom,iommu-dma = "atomic";
 	};
 
 	qcom,msm_gsi {
@@ -2664,17 +2715,19 @@
 		      <0x1e04000 0x2c000>;
 		reg-names = "ipa-base", "gsi-base";
 		interrupts =
-			<0 311 0>,
-			<0 432 0>;
+			<GIC_SPI 311 IRQ_TYPE_LEVEL_HIGH>,
+			<GIC_SPI 432 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "ipa-irq", "gsi-irq";
 		qcom,ipa-hw-ver = <13>; /* IPA core version = IPAv3.5.1 */
 		qcom,ipa-hw-mode = <0>;
+		qcom,platform-type = <1>; /* MSM platform */
 		qcom,ee = <0>;
 		qcom,use-ipa-tethering-bridge;
 		qcom,modem-cfg-emb-pipe-flt;
 		qcom,ipa-wdi2;
 		qcom,use-64-bit-dma-mask;
 		qcom,arm-smmu;
+		qcom,smmu-fast-map;
 		qcom,bandwidth-vote-for-ipa;
 		qcom,msm-bus,name = "ipa";
 		qcom,msm-bus,num-cases = <5>;
@@ -2707,118 +2760,42 @@
 			<143 777 0 355>; /* IB defined for IPA clk in MHz*/
 		qcom,bus-vector-names =
 			"MIN", "SVS2", "SVS", "NOMINAL", "TURBO";
+		qcom,throughput-threshold = <310 600 1000>;
 
-		/* IPA RAM mmap */
-		qcom,ipa-ram-mmap = <
-			0x280	/* ofst_start; */
-			0x0	/* nat_ofst; */
-			0x0	/* nat_size; */
-			0x288	/* v4_flt_hash_ofst; */
-			0x78	/* v4_flt_hash_size; */
-			0x4000	/* v4_flt_hash_size_ddr; */
-			0x308	/* v4_flt_nhash_ofst; */
-			0x78	/* v4_flt_nhash_size; */
-			0x4000	/* v4_flt_nhash_size_ddr; */
-			0x388	/* v6_flt_hash_ofst; */
-			0x78	/* v6_flt_hash_size; */
-			0x4000	/* v6_flt_hash_size_ddr; */
-			0x408	/* v6_flt_nhash_ofst; */
-			0x78	/* v6_flt_nhash_size; */
-			0x4000	/* v6_flt_nhash_size_ddr; */
-			0xf	/* v4_rt_num_index; */
-			0x0	/* v4_modem_rt_index_lo; */
-			0x7	/* v4_modem_rt_index_hi; */
-			0x8	/* v4_apps_rt_index_lo; */
-			0xe	/* v4_apps_rt_index_hi; */
-			0x488	/* v4_rt_hash_ofst; */
-			0x78	/* v4_rt_hash_size; */
-			0x4000	/* v4_rt_hash_size_ddr; */
-			0x508	/* v4_rt_nhash_ofst; */
-			0x78	/* v4_rt_nhash_size; */
-			0x4000	/* v4_rt_nhash_size_ddr; */
-			0xf	/* v6_rt_num_index; */
-			0x0	/* v6_modem_rt_index_lo; */
-			0x7	/* v6_modem_rt_index_hi; */
-			0x8	/* v6_apps_rt_index_lo; */
-			0xe	/* v6_apps_rt_index_hi; */
-			0x588	/* v6_rt_hash_ofst; */
-			0x78	/* v6_rt_hash_size; */
-			0x4000	/* v6_rt_hash_size_ddr; */
-			0x608	/* v6_rt_nhash_ofst; */
-			0x78	/* v6_rt_nhash_size; */
-			0x4000	/* v6_rt_nhash_size_ddr; */
-			0x688	/* modem_hdr_ofst; */
-			0x140	/* modem_hdr_size; */
-			0x7c8	/* apps_hdr_ofst; */
-			0x0	/* apps_hdr_size; */
-			0x800	/* apps_hdr_size_ddr; */
-			0x7d0	/* modem_hdr_proc_ctx_ofst; */
-			0x200	/* modem_hdr_proc_ctx_size; */
-			0x9d0	/* apps_hdr_proc_ctx_ofst; */
-			0x200	/* apps_hdr_proc_ctx_size; */
-			0x0	/* apps_hdr_proc_ctx_size_ddr; */
-			0x0	/* modem_comp_decomp_ofst; diff */
-			0x0	/* modem_comp_decomp_size; diff */
-			0xbd8	/* modem_ofst; */
-			0x1024	/* modem_size; */
-			0x2000	/* apps_v4_flt_hash_ofst; */
-			0x0	/* apps_v4_flt_hash_size; */
-			0x2000	/* apps_v4_flt_nhash_ofst; */
-			0x0	/* apps_v4_flt_nhash_size; */
-			0x2000	/* apps_v6_flt_hash_ofst; */
-			0x0	/* apps_v6_flt_hash_size; */
-			0x2000	/* apps_v6_flt_nhash_ofst; */
-			0x0	/* apps_v6_flt_nhash_size; */
-			0x80	/* uc_info_ofst; */
-			0x200	/* uc_info_size; */
-			0x2000	/* end_ofst; */
-			0x2000	/* apps_v4_rt_hash_ofst; */
-			0x0	/* apps_v4_rt_hash_size; */
-			0x2000	/* apps_v4_rt_nhash_ofst; */
-			0x0	/* apps_v4_rt_nhash_size; */
-			0x2000	/* apps_v6_rt_hash_ofst; */
-			0x0	/* apps_v6_rt_hash_size; */
-			0x2000	/* apps_v6_rt_nhash_ofst; */
-			0x0	/* apps_v6_rt_nhash_size; */
-			0x1c00	/* uc_event_ring_ofst; */
-			0x400	/* uc_event_ring_size; */
-		>;
-
-		/* smp2p gpio information */
-		qcom,smp2pgpio_map_ipa_1_out {
-			compatible = "qcom,smp2pgpio-map-ipa-1-out";
-			gpios = <&smp2pgpio_ipa_1_out 0 0>;
+		/* smp2p information */
+		qcom,smp2p_map_ipa_1_out {
+			compatible = "qcom,smp2p-map-ipa-1-out";
+			qcom,smem-states = <&smp2p_ipa_1_out 0>;
+			qcom,smem-state-names = "ipa-smp2p-out";
 		};
 
-		qcom,smp2pgpio_map_ipa_1_in {
-			compatible = "qcom,smp2pgpio-map-ipa-1-in";
-			gpios = <&smp2pgpio_ipa_1_in 0 0>;
+		qcom,smp2p_map_ipa_1_in {
+			compatible = "qcom,smp2p-map-ipa-1-in";
+			interrupts-extended = <&smp2p_ipa_1_in 0 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "ipa-smp2p-in";
 		};
 
 		ipa_smmu_ap: ipa_smmu_ap {
 			compatible = "qcom,ipa-smmu-ap-cb";
-			qcom,smmu-s1-bypass;
 			iommus = <&apps_smmu 0x720 0x0>;
-			qcom,iova-mapping = <0x20000000 0x40000000>;
-			qcom,additional-mapping =
+			qcom,iommu-dma-addr-pool = <0x20000000 0x40000000>;
 			/* modem tables in IMEM */
-			<0x146BD000 0x146BD000 0x2000>;
+			qcom,additional-mapping = <0x146BD000 0x146BD000 0x2000>;
+			qcom,iommu-dma = "fastmap";
 		};
 
 		ipa_smmu_wlan: ipa_smmu_wlan {
 			compatible = "qcom,ipa-smmu-wlan-cb";
-			qcom,smmu-s1-bypass;
 			iommus = <&apps_smmu 0x721 0x0>;
-			qcom,additional-mapping =
 			/* ipa-uc ram */
-			<0x1E60000 0x1E60000 0x80000>;
+			qcom,additional-mapping = <0x1E60000 0x1E60000 0x80000>;
+			qcom,iommu-dma = "atomic";
 		};
 
 		ipa_smmu_uc: ipa_smmu_uc {
 			compatible = "qcom,ipa-smmu-uc-cb";
-			qcom,smmu-s1-bypass;
 			iommus = <&apps_smmu 0x722 0x0>;
-			qcom,iova-mapping = <0x40000000 0x20000000>;
+			qcom,iommu-dma-addr-pool = <0x40000000 0x20000000>;
 		};
 	};
 
@@ -2858,12 +2835,7 @@
 		compatible = "qcom,msm-gladiator-v3";
 		reg = <0x17900000 0xd080>;
 		reg-names = "gladiator_base";
-		interrupts = <0 17 0>;
-	};
-
-	cmd_db: qcom,cmd-db@861e0000 {
-		compatible = "qcom,cmd-db";
-		reg = <0xc3f000c 8>;
+		interrupts = <GIC_SPI 17 IRQ_TYPE_LEVEL_HIGH>;
 	};
 
 	dcc: dcc_v2@10a2000 {
@@ -3081,779 +3053,43 @@
 	qcom,icnss@18800000 {
 		compatible = "qcom,icnss";
 		reg = <0x18800000 0x800000>,
-		      <0xa0000000 0x10000000>,
 		      <0xb0000000 0x10000>;
-		reg-names = "membase", "smmu_iova_base", "smmu_iova_ipa";
+		reg-names = "membase", "smmu_iova_ipa";
 		iommus = <&apps_smmu 0x0040 0x1>;
-		interrupts = <0 414 0 /* CE0 */ >,
-			     <0 415 0 /* CE1 */ >,
-			     <0 416 0 /* CE2 */ >,
-			     <0 417 0 /* CE3 */ >,
-			     <0 418 0 /* CE4 */ >,
-			     <0 419 0 /* CE5 */ >,
-			     <0 420 0 /* CE6 */ >,
-			     <0 421 0 /* CE7 */ >,
-			     <0 422 0 /* CE8 */ >,
-			     <0 423 0 /* CE9 */ >,
-			     <0 424 0 /* CE10 */ >,
-			     <0 425 0 /* CE11 */ >;
+		interrupts = <GIC_SPI 414 IRQ_TYPE_LEVEL_HIGH /* CE0 */ >,
+			     <GIC_SPI 415 IRQ_TYPE_LEVEL_HIGH /* CE1 */ >,
+			     <GIC_SPI 416 IRQ_TYPE_LEVEL_HIGH /* CE2 */ >,
+			     <GIC_SPI 417 IRQ_TYPE_LEVEL_HIGH /* CE3 */ >,
+			     <GIC_SPI 418 IRQ_TYPE_LEVEL_HIGH /* CE4 */ >,
+			     <GIC_SPI 419 IRQ_TYPE_LEVEL_HIGH /* CE5 */ >,
+			     <GIC_SPI 420 IRQ_TYPE_LEVEL_HIGH /* CE6 */ >,
+			     <GIC_SPI 421 IRQ_TYPE_LEVEL_HIGH /* CE7 */ >,
+			     <GIC_SPI 422 IRQ_TYPE_LEVEL_HIGH /* CE8 */ >,
+			     <GIC_SPI 423 IRQ_TYPE_LEVEL_HIGH /* CE9 */ >,
+			     <GIC_SPI 424 IRQ_TYPE_LEVEL_HIGH /* CE10 */ >,
+			     <GIC_SPI 425 IRQ_TYPE_LEVEL_HIGH /* CE11 */ >;
+		qcom,iommu-dma-addr-pool = <0xa0000000 0x10000000>;
+		qcom,iommu-dma = "fastmap";
+		qcom,iommu-faults = "stall-disable", "non-fatal";
+		qcom,hyp_enabled;
 		qcom,wlan-msa-memory = <0x100000>;
-		qcom,gpio-force-fatal-error = <&smp2pgpio_wlan_1_in 0 0>;
-		qcom,gpio-early-crash-ind = <&smp2pgpio_wlan_1_in 1 0>;
 
-		vdd-0.8-cx-mx-supply = <&pm8998_l5>;
+		vdd-cx-mx-supply = <&pm8998_l5>;
 		vdd-1.8-xo-supply = <&pm8998_l7>;
 		vdd-1.3-rfa-supply = <&pm8998_l17>;
 		vdd-3.3-ch0-supply = <&pm8998_l25>;
-		qcom,vdd-0.8-cx-mx-config = <800000 800000>;
+		qcom,vdd-cx-mx-config = <800000 800000>;
 		qcom,vdd-3.3-ch0-config = <3104000 3312000>;
-		qcom,smmu-s1-bypass;
-	};
 
-	qmi-tmd-devices {
-		compatible = "qcom,qmi_cooling_devices";
-
-		modem {
-			qcom,instance-id = <0x0>;
-
-			modem_pa: modem_pa {
-				qcom,qmi-dev-name = "pa";
-				#cooling-cells = <2>;
-			};
-
-			modem_proc: modem_proc {
-				qcom,qmi-dev-name = "modem";
-				#cooling-cells = <2>;
-			};
-
-			modem_current: modem_current {
-				qcom,qmi-dev-name = "modem_current";
-				#cooling-cells = <2>;
-			};
-
-			modem_skin: modem_skin {
-				qcom,qmi-dev-name = "modem_skin";
-				#cooling-cells = <2>;
-			};
-
-			modem_vdd: modem_vdd {
-				qcom,qmi-dev-name = "cpuv_restriction_cold";
-				#cooling-cells = <2>;
-			};
-		};
-
-		adsp {
-			qcom,instance-id = <0x1>;
-
-			adsp_vdd: adsp_vdd {
-				qcom,qmi-dev-name = "cpuv_restriction_cold";
-				#cooling-cells = <2>;
-			};
-		};
-
-		cdsp {
-			qcom,instance-id = <0x43>;
-
-			cdsp_vdd: cdsp_vdd {
-				qcom,qmi-dev-name = "cpuv_restriction_cold";
-				#cooling-cells = <2>;
-			};
-		};
-
-		slpi {
-			qcom,instance-id = <0x53>;
-
-			slpi_vdd: slpi_vdd {
-				qcom,qmi-dev-name = "cpuv_restriction_cold";
-				#cooling-cells = <2>;
-			};
+		qcom,smp2p_map_wlan_1_in {
+			interrupts-extended = <&smp2p_wlan_1_in 0 IRQ_TYPE_LEVEL_HIGH>,
+					<&smp2p_wlan_1_in 1 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "qcom,smp2p-force-fatal-error",
+					"qcom,smp2p-early-crash-ind";
 		};
 	};
 
 	thermal_zones: thermal-zones {
-		aoss0-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&tsens0 0>;
-			wake-capable-sensor;
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu0-silver-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&tsens0 1>;
-			wake-capable-sensor;
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu1-silver-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&tsens0 2>;
-			wake-capable-sensor;
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu2-silver-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&tsens0 3>;
-			wake-capable-sensor;
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu3-silver-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 4>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		kryo-l3-0-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 5>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		kryo-l3-1-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 6>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu0-gold-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 7>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu1-gold-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 8>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu2-gold-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 9>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		cpu3-gold-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 10>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		gpu0-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 11>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		gpu1-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&tsens0 12>;
-			wake-capable-sensor;
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-
-				thermal-hal-cfg {
-					temperature = <115000>;
-					hysteresis = <5000>;
-					type = "passive";
-				};
-			};
-		};
-
-		aoss1-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 0>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		mdm-dsp-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 1>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-
-
-		ddr-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 2>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		wlan-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 3>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		compute-hvx-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 4>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		camera-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 5>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		mmss-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 6>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		mdm-core-usr {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 7>;
-			wake-capable-sensor;
-			thermal-governor = "user_space";
-			trips {
-				active-config0 {
-					temperature = <125000>;
-					hysteresis = <1000>;
-					type = "passive";
-				};
-			};
-		};
-
-		gpu-virt-max-step {
-			polling-delay-passive = <10>;
-			polling-delay = <100>;
-			thermal-governor = "step_wise";
-			wake-capable-sensor;
-			trips {
-				gpu_trip0: gpu-trip0 {
-					temperature = <95000>;
-					hysteresis = <0>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				gpu_cdev0 {
-					trip = <&gpu_trip0>;
-					cooling-device =
-						<&msm_gpu 0 THERMAL_NO_LIMIT>;
-				};
-			};
-		};
-
-		silv-virt-max-step {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "step_wise";
-			wake-capable-sensor;
-			trips {
-				silver-trip {
-					temperature = <120000>;
-					hysteresis = <0>;
-					type = "passive";
-				};
-			};
-		};
-
-		gold-virt-max-step {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "step_wise";
-			wake-capable-sensor;
-			trips {
-				gold-trip {
-					temperature = <120000>;
-					hysteresis = <0>;
-					type = "passive";
-				};
-			};
-		};
-
-		pop-mem-step {
-			polling-delay-passive = <10>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens1 2>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				pop_trip: pop-trip {
-					temperature = <95000>;
-					hysteresis = <0>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				pop_cdev4 {
-					trip = <&pop_trip>;
-					cooling-device =
-						<&CPU4 THERMAL_NO_LIMIT
-							(THERMAL_MAX_LIMIT-1)>;
-				};
-				pop_cdev5 {
-					trip = <&pop_trip>;
-					cooling-device =
-						<&CPU5 THERMAL_NO_LIMIT
-							(THERMAL_MAX_LIMIT-1)>;
-				};
-				pop_cdev6 {
-					trip = <&pop_trip>;
-					cooling-device =
-						<&CPU6 THERMAL_NO_LIMIT
-							(THERMAL_MAX_LIMIT-1)>;
-				};
-				pop_cdev7 {
-					trip = <&pop_trip>;
-					cooling-device =
-						<&CPU7 THERMAL_NO_LIMIT
-							(THERMAL_MAX_LIMIT-1)>;
-				};
-			};
-		};
-
-		cpu0-silver-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 1>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config0: emerg-config0 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev0 {
-					trip = <&emerg_config0>;
-					cooling-device =
-						<&CPU0 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu1-silver-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 2>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config1: emerg-config1 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev1 {
-					trip = <&emerg_config1>;
-					cooling-device =
-						<&CPU1 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu2-silver-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 3>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config2: emerg-config2 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev2 {
-					trip = <&emerg_config2>;
-					cooling-device =
-						<&CPU2 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu3-silver-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 4>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config3: emerg-config3 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev3 {
-					trip = <&emerg_config3>;
-					cooling-device =
-						<&CPU3 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu0-gold-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 7>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config4: emerg-config4 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev4 {
-					trip = <&emerg_config4>;
-					cooling-device =
-						<&CPU4 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu1-gold-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 8>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config5: emerg-config5 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev5 {
-					trip = <&emerg_config5>;
-					cooling-device =
-						<&CPU5 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu2-gold-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 9>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config6: emerg-config6 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev6 {
-					trip = <&emerg_config6>;
-					cooling-device =
-						<&CPU6 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		cpu3-gold-step {
-			polling-delay-passive = <100>;
-			polling-delay = <0>;
-			thermal-sensors = <&tsens0 10>;
-			wake-capable-sensor;
-			thermal-governor = "step_wise";
-			trips {
-				emerg_config7: emerg-config7 {
-					temperature = <110000>;
-					hysteresis = <10000>;
-					type = "passive";
-				};
-			};
-			cooling-maps {
-				emerg_cdev7 {
-					trip = <&emerg_config7>;
-					cooling-device =
-						<&CPU7 THERMAL_MAX_LIMIT
-							THERMAL_MAX_LIMIT>;
-				};
-			};
-		};
-
-		lmh-dcvs-01 {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&lmh_dcvs1>;
-			wake-capable-sensor;
-
-			trips {
-				active-config {
-					temperature = <95000>;
-					hysteresis = <30000>;
-					type = "passive";
-				};
-			};
-		};
-
-		lmh-dcvs-00 {
-			polling-delay-passive = <0>;
-			polling-delay = <0>;
-			thermal-governor = "user_space";
-			thermal-sensors = <&lmh_dcvs0>;
-			wake-capable-sensor;
-
-			trips {
-				active-config {
-					temperature = <95000>;
-					hysteresis = <30000>;
-					type = "passive";
-				};
-			};
-		};
-
 	};
 
 	tsens0: tsens@c222000 {
@@ -3862,7 +3098,8 @@
 		      <0xc263000 0x1ff>;
 		reg-names = "tsens_srot_physical",
 			    "tsens_tm_physical";
-		interrupts = <0 506 0>, <0 508 0>;
+		interrupts = <GIC_SPI 506 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 508 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "tsens-upper-lower", "tsens-critical";
 		#thermal-sensor-cells = <1>;
 	};
@@ -3873,7 +3110,8 @@
 		      <0xc265000 0x1ff>;
 		reg-names = "tsens_srot_physical",
 			    "tsens_tm_physical";
-		interrupts = <0 507 0>, <0 509 0>;
+		interrupts = <GIC_SPI 507 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 509 IRQ_TYPE_LEVEL_HIGH>;
 		interrupt-names = "tsens-upper-lower", "tsens-critical";
 		#thermal-sensor-cells = <1>;
 	};
@@ -3943,16 +3181,25 @@
 		compatible = "qcom,gpi-dma";
 		reg = <0x800000 0x60000>;
 		reg-names = "gpi-top";
-		interrupts = <0 244 0>, <0 245 0>, <0 246 0>, <0 247 0>,
-			     <0 248 0>, <0 249 0>, <0 250 0>, <0 251 0>,
-			     <0 252 0>, <0 253 0>, <0 254 0>, <0 255 0>,
-			     <0 256 0>;
+		interrupts = <GIC_SPI 244 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 245 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 246 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 247 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 248 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 249 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 250 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 251 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 252 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 253 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 254 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 255 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 256 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,max-num-gpii = <13>;
 		qcom,gpii-mask = <0xfa>;
 		qcom,ev-factor = <2>;
 		iommus = <&apps_smmu 0x0016 0x0>;
 		qcom,smmu-cfg = <0x1>;
-		qcom,iova-range = <0x0 0x100000 0x0 0x100000>;
+		qcom,iommu-dma-addr-pool = <0x100000 0x100000>;
 		status = "ok";
 	};
 
@@ -3961,16 +3208,25 @@
 		compatible = "qcom,gpi-dma";
 		reg = <0xa00000 0x60000>;
 		reg-names = "gpi-top";
-		interrupts = <0 279 0>, <0 280 0>, <0 281 0>, <0 282 0>,
-			     <0 283 0>, <0 284 0>, <0 293 0>, <0 294 0>,
-			     <0 295 0>, <0 296 0>, <0 297 0>, <0 298 0>,
-			     <0 299 0>;
+		interrupts = <GIC_SPI 279 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 280 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 281 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 282 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 283 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 284 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 293 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 294 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 295 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 296 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 297 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 298 IRQ_TYPE_LEVEL_HIGH>,
+			     <GIC_SPI 299 IRQ_TYPE_LEVEL_HIGH>;
 		qcom,max-num-gpii = <13>;
 		qcom,gpii-mask = <0xfa>;
 		qcom,ev-factor = <2>;
 		iommus = <&apps_smmu 0x06d6 0x0>;
 		qcom,smmu-cfg = <0x1>;
-		qcom,iova-range = <0x0 0x100000 0x0 0x100000>;
+		qcom,iommu-dma-addr-pool = <0x100000 0x100000>;
 		status = "ok";
 	};
 
@@ -3984,10 +3240,10 @@
 			"MSM_TSIF1_PHYS",
 			"MSM_TSPP_PHYS",
 			"MSM_TSPP_BAM_PHYS";
-		interrupts = <0 121 0>, /* TSIF_TSPP_IRQ */
-			<0 119 0>, /* TSIF0_IRQ */
-			<0 120 0>, /* TSIF1_IRQ */
-			<0 122 0>; /* TSIF_BAM_IRQ */
+		interrupts = <GIC_SPI 121 IRQ_TYPE_LEVEL_HIGH>, /* TSIF_TSPP_IRQ */
+			     <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>, /* TSIF0_IRQ */
+			     <GIC_SPI 120 IRQ_TYPE_LEVEL_HIGH>, /* TSIF1_IRQ */
+			     <GIC_SPI 122 IRQ_TYPE_LEVEL_HIGH>; /* TSIF_BAM_IRQ */
 		interrupt-names = "TSIF_TSPP_IRQ",
 			"TSIF0_IRQ",
 			"TSIF1_IRQ",
@@ -4024,26 +3280,9 @@
 			&tsif1_signals_active
 			&tsif1_sync_active>;		/* dual-tsif-mode2 */
 
-		qcom,smmu-s1-bypass;
 		iommus = <&apps_smmu 0x20 0x0f>;
-	};
-};
-
-&clock_cpucc {
-	lmh_dcvs0: qcom,limits-dcvs@0 {
-		compatible = "qcom,msm-hw-limits";
-		interrupts = <GIC_SPI 32 IRQ_TYPE_LEVEL_HIGH>;
-		qcom,affinity = <0>;
-		#thermal-sensor-cells = <0>;
-	};
-
-	lmh_dcvs1: qcom,limits-dcvs@1 {
-		compatible = "qcom,msm-hw-limits";
-		interrupts = <GIC_SPI 33 IRQ_TYPE_LEVEL_HIGH>;
-		qcom,affinity = <1>;
-		#thermal-sensor-cells = <0>;
-		isens_vref-supply = <&pm8998_l1_ao>;
-		isens-vref-settings = <880000 880000 20000>;
+		qcom,iommu-dma-addr-pool = <0x10000000 0x40000000>;
+		qcom,smmu-s1-enable;
 	};
 
 	wil6210: qcom,wil6210 {
@@ -4054,14 +3293,14 @@
 		qcom,msm-bus,num-cases = <2>;
 		qcom,msm-bus,num-paths = <1>;
 		qcom,msm-bus,vectors-KBps =
-			<45 512 0 0>,
-			<45 512 600000 800000>; /* ~4.6Gbps (MCS12) */
+		<45 512 0 0>,
+		<45 512 600000 800000>; /* ~4.6Gbps (MCS12) */
 		qcom,use-ext-supply;
 		vdd-supply= <&pm8998_s7>;
 		vddio-supply= <&pm8998_s5>;
 		qcom,use-ext-clocks;
 		clocks = <&clock_rpmh RPMH_RF_CLK3>,
-			 <&clock_rpmh RPMH_RF_CLK3_A>;
+		<&clock_rpmh RPMH_RF_CLK3_A>;
 		clock-names = "rf_clk3_clk", "rf_clk3_pin_clk";
 		qcom,smmu-support;
 		qcom,smmu-mapping = <0x20000000 0xe0000000>;
@@ -4189,7 +3428,6 @@
 #include "pm8998.dtsi"
 #include "pm8005.dtsi"
 #include "sdm845-regulator.dtsi"
-#include "sdm845-coresight.dtsi"
 #include "msm-arm-smmu-sdm845.dtsi"
 #include "sdm845-ion.dtsi"
 #include "sdm845-smp2p.dtsi"
@@ -4202,1311 +3440,4 @@
 #include "sdm845-audio.dtsi"
 #include "sdm845-gpu.dtsi"
 #include "sdm845-670-usb-common.dtsi"
-
-&pm8998_temp_alarm {
-	cooling-maps {
-		trip0_cpu0 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU0 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu1 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU1 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu2 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU2 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu3 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU3 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu4 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU4 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu5 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU5 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu6 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU6 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip0_cpu7 {
-			trip = <&pm8998_trip0>;
-			cooling-device =
-				<&CPU7 (THERMAL_MAX_LIMIT-1)
-					(THERMAL_MAX_LIMIT-1)>;
-		};
-		trip1_cpu1 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU1 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-		trip1_cpu2 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU2 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-		trip1_cpu3 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU3 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-		trip1_cpu4 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU4 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-		trip1_cpu5 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU5 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-		trip1_cpu6 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU6 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-		trip1_cpu7 {
-			trip = <&pm8998_trip1>;
-			cooling-device =
-				<&CPU7 THERMAL_MAX_LIMIT THERMAL_MAX_LIMIT>;
-		};
-	};
-};
-
-&thermal_zones {
-	aoss0-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 0>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			aoss0_trip: aoss0-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&aoss0_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu0-silver-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 1>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpu0_trip: cpu0-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpu0_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu1-silver-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 2>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpu1_trip: cpu1-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpu1_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu2-silver-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 3>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpu2_trip: cpu2-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpu2_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu3-silver-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 4>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpu3_trip: cpu3-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpu3_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	kryo-l3-0-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 5>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			l3_0_trip: l3-0-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&l3_0_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	kryo-l3-1-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 6>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			l3_1_trip: l3-1-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&l3_1_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu0-gold-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 7>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpug0_trip: cpug0-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpug0_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu1-gold-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 8>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpug1_trip: cpug1-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpug1_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu2-gold-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 9>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpug2_trip: cpug2-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpug2_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	cpu3-gold-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 10>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			cpug3_trip: cpug3-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&cpug3_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	gpu0-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 11>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			gpu0_trip_l: gpu0-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&gpu0_trip_l>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	gpu1-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens0 12>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			gpu1_trip_l: gpu1-trip_l {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&gpu1_trip_l>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	aoss1-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 0>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			aoss1_trip: aoss1-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&aoss1_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	mdm-dsp-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 1>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			dsp_trip: dsp-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&dsp_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	ddr-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 2>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			ddr_trip: ddr-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&ddr_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	wlan-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 3>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			wlan_trip: wlan-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&wlan_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	compute-hvx-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 4>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			hvx_trip: hvx-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&hvx_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	camera-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 5>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			camera_trip: camera-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&camera_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	mmss-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 6>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			mmss_trip: mmss-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&mmss_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-
-	mdm-core-lowf {
-		polling-delay-passive = <0>;
-		polling-delay = <0>;
-		thermal-governor = "low_limits_floor";
-		thermal-sensors = <&tsens1 7>;
-		wake-capable-sensor;
-		tracks-low;
-		trips {
-			mdm_trip: mdm-trip {
-				temperature = <5000>;
-				hysteresis = <5000>;
-				type = "passive";
-			};
-		};
-		cooling-maps {
-			cpu0_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&CPU0 4 4>;
-			};
-			cpu4_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&CPU4 9 9>;
-			};
-			gpu_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&msm_gpu 1 1>;
-			};
-			cx_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&cx_cdev 0 0>;
-			};
-			mx_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&mx_cdev 0 0>;
-			};
-			ebi_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&ebi_cdev 0 0>;
-			};
-			modem_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&modem_vdd 0 0>;
-			};
-			adsp_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&adsp_vdd 0 0>;
-			};
-			cdsp_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&cdsp_vdd 0 0>;
-			};
-			slpi_vdd_cdev {
-				trip = <&mdm_trip>;
-				cooling-device = <&slpi_vdd 0 0>;
-			};
-		};
-	};
-};
+#include "sdm845-thermal.dtsi"

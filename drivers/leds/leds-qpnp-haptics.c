@@ -1,5 +1,5 @@
-/* Copyright (c) 2014-2015, 2017, The Linux Foundation. All rights reserved.
- * Copyright (C) 2018 XiaoMi, Inc.
+/* Copyright (c) 2014-2015, 2017-2018, The Linux Foundation.
+ * All rights reserved.
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 and
@@ -325,13 +325,17 @@ struct hap_chip {
 	u32				max_play_time_ms;
 	u32				vmax_mv;
 	u8				ilim_ma;
-	bool				overdrive;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+	bool			overdrive;
+#endif
 	u32				sc_deb_cycles;
 	u32				wave_play_rate_us;
 	u16				last_rate_cfg;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	int				effect_index;
 	u32				effect_max;
 	u8				(*effect_arry)[HAP_WAVE_SAMP_LEN];
+#endif
 	u32				wave_rep_cnt;
 	u32				wave_s_rep_cnt;
 	u32				ext_pwm_freq_khz;
@@ -472,7 +476,8 @@ static int qpnp_haptics_auto_res_enable(struct hap_chip *chip, bool enable)
 {
 	int rc = 0;
 	u32 delay_us = HAPTICS_BACK_EMF_DELAY_US;
-	u8 val, auto_res_mode_qwd;
+	u8 val;
+	bool auto_res_mode_qwd;
 
 	if (chip->act_type != HAP_LRA)
 		return 0;
@@ -483,6 +488,15 @@ static int qpnp_haptics_auto_res_enable(struct hap_chip *chip, bool enable)
 	else
 		auto_res_mode_qwd = (chip->ares_cfg.auto_res_mode ==
 							HAP_AUTO_RES_QWD);
+
+	/*
+	 * Do not enable auto resonance if auto mode is enabled and auto
+	 * resonance mode is QWD, meaning long pattern.
+	 */
+	if (chip->lra_auto_mode && auto_res_mode_qwd && enable) {
+		pr_debug("auto_mode enabled, not enabling auto_res\n");
+		return 0;
+	}
 
 	/*
 	 * For auto resonance detection to work properly, sufficient back-emf
@@ -730,23 +744,30 @@ static int qpnp_haptics_play(struct hap_chip *chip, bool enable)
 			goto out;
 		}
 
-		if (chip->play_mode != HAP_BUFFER) {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
+		hrtimer_start(&chip->stop_timer,
+			ktime_set(40 / MSEC_PER_SEC,
+			(time_ms % MSEC_PER_SEC) * NSEC_PER_MSEC),
+			HRTIMER_MODE_REL);
+
+		rc = qpnp_haptics_auto_res_enable(chip, true);
+		if (rc < 0) {
+			pr_err("Error in enabling auto_res, rc=%d\n", rc);
+			goto out;
+		}
+#else
+		if (chip->play_mode != HAP_BUFFER)
 			hrtimer_start(&chip->stop_timer,
 				ktime_set(time_ms / MSEC_PER_SEC,
 				(time_ms % MSEC_PER_SEC) * NSEC_PER_MSEC),
 				HRTIMER_MODE_REL);
 
-			rc = qpnp_haptics_auto_res_enable(chip, true);
-			if (rc < 0) {
-				pr_err("Error in enabling auto_res, rc=%d\n", rc);
-				goto out;
-			}
-		} else {
-			hrtimer_start(&chip->stop_timer,
-				ktime_set(40 / MSEC_PER_SEC,
-				(time_ms % MSEC_PER_SEC) * NSEC_PER_MSEC),
-				HRTIMER_MODE_REL);
+		rc = qpnp_haptics_auto_res_enable(chip, true);
+		if (rc < 0) {
+			pr_err("Error in enabling auto_res, rc=%d\n", rc);
+			goto out;
 		}
+#endif
 
 		if (is_sw_lra_auto_resonance_control(chip))
 			hrtimer_start(&chip->auto_res_err_poll_timer,
@@ -759,11 +780,13 @@ static int qpnp_haptics_play(struct hap_chip *chip, bool enable)
 			goto out;
 		}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		rc = qpnp_haptics_mod_enable(chip, false);
 		if (rc < 0) {
 			pr_err("Error in disabling module, rc=%d\n", rc);
 			goto out;
 		}
+#endif
 
 		if (is_sw_lra_auto_resonance_control(chip)) {
 			if (chip->status_flags & AUTO_RESONANCE_ENABLED)
@@ -1054,15 +1077,6 @@ static int qpnp_haptics_play_mode_config(struct hap_chip *chip)
 	val = chip->play_mode << HAP_WF_SOURCE_SHIFT;
 	rc = qpnp_haptics_masked_write_reg(chip, HAP_SEL_REG(chip),
 			HAP_WF_SOURCE_MASK, val);
-	if (!rc) {
-		if (chip->play_mode == HAP_BUFFER && !chip->play_irq_en) {
-			enable_irq(chip->play_irq);
-			chip->play_irq_en = true;
-		} else if (chip->play_mode != HAP_BUFFER && chip->play_irq_en) {
-			disable_irq(chip->play_irq);
-			chip->play_irq_en = false;
-		}
-	}
 	return rc;
 }
 
@@ -1187,6 +1201,7 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 	old_play_mode = chip->play_mode;
 	pr_debug("auto_mode, time_ms: %d\n", time_ms);
 	if (time_ms <= 20) {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		int index;
 		index = time_ms / 5;
 
@@ -1210,18 +1225,43 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 					return rc;
 				}
 			}
-		} else
-		{
+		} else {
 			wave_samp[0] = HAP_WF_SAMP_MAX;
 			wave_samp[1] = HAP_WF_SAMP_MAX;
+
 			rc = qpnp_haptics_buffer_config(chip, wave_samp, chip->overdrive);
 			if (rc < 0) {
 				pr_err("Error in configuring buffer mode %d\n",
 					rc);
 				return rc;
 			}
+#else
+		wave_samp[0] = HAP_WF_SAMP_MAX;
+		wave_samp[1] = HAP_WF_SAMP_MAX;
+		if (time_ms > 15)
+			wave_samp[2] = HAP_WF_SAMP_MAX;
+
+		/* short pattern */
+		rc = qpnp_haptics_parse_buffer_dt(chip);
+		if (!rc) {
+			rc = qpnp_haptics_wave_rep_config(chip,
+				HAP_WAVE_REPEAT | HAP_WAVE_SAMP_REPEAT);
+			if (rc < 0) {
+				pr_err("Error in configuring wave_rep config %d\n",
+					rc);
+				return rc;
+			}
+
+			rc = qpnp_haptics_buffer_config(chip, wave_samp, true);
+			if (rc < 0) {
+				pr_err("Error in configuring buffer mode %d\n",
+					rc);
+				return rc;
+			}
+#endif
 		}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		rc = qpnp_haptics_wave_rep_config(chip,
 			HAP_WAVE_REPEAT | HAP_WAVE_SAMP_REPEAT);
 		if (rc < 0) {
@@ -1229,6 +1269,7 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 				rc);
 			return rc;
 		}
+#endif
 
 		ares_cfg.lra_high_z = HAP_LRA_HIGH_Z_OPT1;
 		ares_cfg.lra_res_cal_period = HAP_RES_CAL_PERIOD_MIN;
@@ -1237,7 +1278,11 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 			ares_cfg.lra_qwd_drive_duration = 0;
 			ares_cfg.calibrate_at_eop = 0;
 		} else {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 			ares_cfg.auto_res_mode = HAP_AUTO_RES_QWD;
+#else
+			ares_cfg.auto_res_mode = HAP_AUTO_RES_ZXD_EOP;
+#endif
 			ares_cfg.lra_qwd_drive_duration = -EINVAL;
 			ares_cfg.calibrate_at_eop = -EINVAL;
 		}
@@ -1247,9 +1292,11 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 		if (rc < 0)
 			return rc;
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		rc = qpnp_haptics_brake_config(chip, brake_pat);
 		if (rc < 0)
 			return rc;
+#endif
 
 		/* enable play_irq for buffer mode */
 		if (chip->play_irq >= 0 && !chip->play_irq_en) {
@@ -1257,8 +1304,15 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 			chip->play_irq_en = true;
 		}
 
+#if !defined(CONFIG_MACH_XIAOMI_SDM845)
+		brake_pat[0] = BRAKE_VMAX;
+#endif
 		chip->play_mode = HAP_BUFFER;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		chip->wave_shape = HAP_WAVE_SINE;
+#else
+		chip->wave_shape = HAP_WAVE_SQUARE;
+#endif
 	} else {
 		/* long pattern */
 		ares_cfg.lra_high_z = HAP_LRA_HIGH_Z_OPT1;
@@ -1270,7 +1324,11 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 			ares_cfg.calibrate_at_eop = 1;
 		} else {
 			ares_cfg.auto_res_mode = HAP_AUTO_RES_QWD;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 			ares_cfg.lra_res_cal_period = HAP_RES_CAL_PERIOD_MIN;
+#else
+			ares_cfg.lra_res_cal_period = HAP_RES_CAL_PERIOD_MAX;
+#endif
 			ares_cfg.lra_qwd_drive_duration = -EINVAL;
 			ares_cfg.calibrate_at_eop = -EINVAL;
 		}
@@ -1280,9 +1338,11 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 		if (rc < 0)
 			return rc;
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 		rc = qpnp_haptics_brake_config(chip, brake_pat);
 		if (rc < 0)
 			return rc;
+#endif
 
 		/* enable play_irq for direct mode */
 		if (chip->play_irq >= 0 && chip->play_irq_en) {
@@ -1306,6 +1366,12 @@ static int qpnp_haptics_auto_mode_config(struct hap_chip *chip, int time_ms)
 		chip->play_mode = old_play_mode;
 		return rc;
 	}
+
+#if !defined(CONFIG_MACH_XIAOMI_SDM845)
+	rc = qpnp_haptics_brake_config(chip, brake_pat);
+	if (rc < 0)
+		return rc;
+#endif
 
 	rc = qpnp_haptics_masked_write_reg(chip, HAP_CFG2_REG(chip),
 			HAP_LRA_RES_TYPE_MASK, chip->wave_shape);
@@ -1460,8 +1526,7 @@ static ssize_t qpnp_haptics_show_duration(struct device *dev,
 		time_us = ktime_to_us(time_rem);
 	}
 
-	return snprintf(buf, PAGE_SIZE, "%lld\n", time_us / 1000);
-	return 0;
+	return snprintf(buf, PAGE_SIZE, "%lld\n", div_s64(time_us, 1000));
 }
 
 static ssize_t qpnp_haptics_store_duration(struct device *dev,
@@ -1497,6 +1562,7 @@ static ssize_t qpnp_haptics_store_duration(struct device *dev,
 	return count;
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static ssize_t qpnp_haptics_store_overdrive(struct device *dev,
 		struct device_attribute *attr, const char *buf, size_t count)
 {
@@ -1527,6 +1593,7 @@ static ssize_t qpnp_haptics_show_overdrive(struct device *dev,
 	return snprintf(buf, PAGE_SIZE, "%u\n", chip->overdrive);
 	return 0;
 }
+#endif
 
 static ssize_t qpnp_haptics_show_activate(struct device *dev,
 		struct device_attribute *attr, char *buf)
@@ -1707,6 +1774,7 @@ static ssize_t qpnp_haptics_store_wf_samp(struct device *dev,
 	return count;
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static ssize_t qpnp_haptics_show_effect_samp(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
@@ -1783,8 +1851,7 @@ static ssize_t qpnp_haptics_store_effect_max(struct device *dev,
 			return -EINVAL;
 	return count;
 }
-
-
+#endif
 
 static ssize_t qpnp_haptics_show_wf_rep_count(struct device *dev,
 		struct device_attribute *attr, char *buf)
@@ -1910,18 +1977,22 @@ static struct device_attribute qpnp_haptics_attrs[] = {
 	__ATTR(state, 0664, qpnp_haptics_show_state, qpnp_haptics_store_state),
 	__ATTR(duration, 0664, qpnp_haptics_show_duration,
 		qpnp_haptics_store_duration),
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	__ATTR(overdrive, 0664, qpnp_haptics_show_overdrive,
 		qpnp_haptics_store_overdrive),
+#endif
 	__ATTR(activate, 0664, qpnp_haptics_show_activate,
 		qpnp_haptics_store_activate),
 	__ATTR(play_mode, 0664, qpnp_haptics_show_play_mode,
 		qpnp_haptics_store_play_mode),
 	__ATTR(wf_samp, 0664, qpnp_haptics_show_wf_samp,
 		qpnp_haptics_store_wf_samp),
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	__ATTR(effect_samp, 0664, qpnp_haptics_show_effect_samp,
 		qpnp_haptics_store_effect_samp),
 	__ATTR(effect_max, 0664, qpnp_haptics_show_effect_max,
 		qpnp_haptics_store_effect_max),
+#endif
 	__ATTR(wf_rep_count, 0664, qpnp_haptics_show_wf_rep_count,
 		qpnp_haptics_store_wf_rep_count),
 	__ATTR(wf_s_rep_count, 0664, qpnp_haptics_show_wf_s_rep_count,
@@ -2059,6 +2130,7 @@ static int qpnp_haptics_config(struct hap_chip *chip)
 			return rc;
 		}
 
+		chip->play_irq_en = true;
 		/* use play_irq only for buffer mode */
 		if (chip->play_mode != HAP_BUFFER) {
 			disable_irq(chip->play_irq);
@@ -2086,12 +2158,14 @@ static int qpnp_haptics_parse_buffer_dt(struct hap_chip *chip)
 	struct device_node *node = chip->pdev->dev.of_node;
 	u32 temp;
 	int rc, i, wf_samp_len;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	struct property *prop;
+#endif
 
 	if (chip->wave_rep_cnt > 0 || chip->wave_s_rep_cnt > 0)
 		return 0;
 
-
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	/*
 	 * brake_pat_index = -1 to make sure brake_pat will be changed in the first time.
 	 * brake_pat_max = 0 to make sure disable changing brake_pattern.
@@ -2121,6 +2195,8 @@ static int qpnp_haptics_parse_buffer_dt(struct hap_chip *chip)
 				}
 			}
 	}
+#endif
+
 	chip->wave_rep_cnt = WF_REPEAT_MIN;
 	rc = of_property_read_u32(node, "qcom,wave-rep-cnt", &temp);
 	if (!rc) {
@@ -2341,7 +2417,9 @@ static int qpnp_haptics_parse_dt(struct hap_chip *chip)
 		return rc;
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	chip->overdrive =  (of_property_read_bool(node, "qcom,overdrive"));
+#endif
 
 	chip->ilim_ma = HAP_ILIM_400_MA;
 	rc = of_property_read_u32(node, "qcom,ilim-ma", &temp);
@@ -2542,9 +2620,9 @@ static int qpnp_haptics_parse_dt(struct hap_chip *chip)
 	if (rc == -EINVAL)
 		rc = 0;
 
-	rc = qpnp_haptics_parse_buffer_dt(chip);
-
-	if (chip->play_mode == HAP_PWM)
+	if (chip->play_mode == HAP_BUFFER)
+		rc = qpnp_haptics_parse_buffer_dt(chip);
+	else if (chip->play_mode == HAP_PWM)
 		rc = qpnp_haptics_parse_pwm_dt(chip);
 
 	return rc;
@@ -2613,7 +2691,9 @@ static int qpnp_haptics_probe(struct platform_device *pdev)
 		}
 	}
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	pr_info("haptic probe succeed\n");
+#endif
 
 	return 0;
 

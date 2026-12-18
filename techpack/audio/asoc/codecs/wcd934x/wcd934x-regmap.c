@@ -1,22 +1,13 @@
+// SPDX-License-Identifier: GPL-2.0-only
 /*
- * Copyright (c) 2016-2017, The Linux Foundation. All rights reserved.
- * Copyright (C) 2018 XiaoMi, Inc.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * Copyright (c) 2016-2018, The Linux Foundation. All rights reserved.
  */
 
 #include <linux/regmap.h>
 #include <linux/device.h>
 #include <asoc/wcd934x_registers.h>
-#include "../core.h"
-#include "../wcd9xxx-regmap.h"
+#include <asoc/core.h>
+#include <asoc/wcd9xxx-regmap.h>
 
 
 static const struct reg_sequence wcd934x_1_1_defaults[] = {
@@ -731,7 +722,11 @@ static const struct reg_default wcd934x_defaults[] = {
 	{ WCD934X_EAR_STATUS_REG,                          0x04 },
 	{ WCD934X_EAR_EAR_MISC,                            0x28 },
 	{ WCD934X_DIFF_LO_MISC,                            0x03 },
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	{ WCD934X_DIFF_LO_LO2_COMPANDER,                   0x04 },
+#else
+	{ WCD934X_DIFF_LO_LO2_COMPANDER,                   0x00 },
+#endif
 	{ WCD934X_DIFF_LO_LO1_COMPANDER,                   0x00 },
 	{ WCD934X_DIFF_LO_COMMON,                          0x40 },
 	{ WCD934X_DIFF_LO_BYPASS_EN,                       0x00 },

@@ -1,13 +1,6 @@
-/* Copyright (c) 2016-2017, The Linux Foundation. All rights reserved.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 and
- * only version 2 as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Copyright (c) 2016-2017, The Linux Foundation. All rights reserved.
  */
 
 &soc {
@@ -17,9 +10,11 @@
 		cell-index = <0>;
 		#clock-cells = <1>;
 		reg = <0xae94a00 0x1e0>,
+		      <0xae94200 0x100>,
 		      <0xae94400 0x800>,
 		      <0xaf03000 0x8>;
-		reg-names = "pll_base", "phy_base", "gdsc_base";
+		reg-names = "pll_base", "dynamic_pll_base",
+			    "phy_base", "gdsc_base";
 		clocks = <&clock_dispcc DISP_CC_MDSS_AHB_CLK>;
 		clock-names = "iface_clk";
 		clock-rate = <0>;
@@ -46,9 +41,11 @@
 		cell-index = <1>;
 		#clock-cells = <1>;
 		reg = <0xae96a00 0x1e0>,
+		      <0xae96200 0x100>,
 		      <0xae96400 0x800>,
 		      <0xaf03000 0x8>;
-		reg-names = "pll_base", "phy_base", "gdsc_base";
+		reg-names = "pll_base", "dynamic_pll_base",
+			    "phy_base", "gdsc_base";
 		clocks = <&clock_dispcc DISP_CC_MDSS_AHB_CLK>;
 		clock-names = "iface_clk";
 		clock-rate = <0>;

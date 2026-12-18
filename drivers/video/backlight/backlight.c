@@ -2,7 +2,6 @@
  * Backlight Lowlevel Control Abstraction
  *
  * Copyright (C) 2003,2004 Hewlett-Packard Company
- * Copyright (C) 2019 XiaoMi, Inc.
  *
  */
 
@@ -25,7 +24,9 @@
 static struct list_head backlight_dev_list;
 static struct mutex backlight_dev_list_mutex;
 static struct blocking_notifier_head backlight_notifier;
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static int bl_event;
+#endif
 
 static const char *const backlight_types[] = {
 	[BACKLIGHT_RAW] = "raw",
@@ -121,7 +122,9 @@ static void backlight_generate_event(struct backlight_device *bd,
 	envp[1] = NULL;
 	kobject_uevent_env(&bd->dev.kobj, KOBJ_CHANGE, envp);
 	sysfs_notify(&bd->dev.kobj, NULL, "actual_brightness");
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	sysfs_notify(&bd->dev.kobj, NULL, "brightness");
+#endif
 }
 
 static ssize_t bl_power_show(struct device *dev, struct device_attribute *attr,
@@ -183,6 +186,7 @@ int backlight_device_set_brightness(struct backlight_device *bd,
 		if (brightness > bd->props.max_brightness)
 			rc = -EINVAL;
 		else {
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 			if ((!bd->use_count && brightness) || (bd->use_count && !brightness)) {
 				pr_info("%s: set brightness to %lu\n", __func__, brightness);
 				if (!bd->use_count)
@@ -190,8 +194,10 @@ int backlight_device_set_brightness(struct backlight_device *bd,
 				else
 					bd->use_count--;
 			}
+#endif
 
 			pr_debug("set brightness to %lu\n", brightness);
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 			if (!brightness) {
 				bl_event = BACKLIGHT_OFF;
 				blocking_notifier_call_chain(&backlight_notifier, BACKLIGHT_UPDATED, &bl_event);
@@ -199,6 +205,7 @@ int backlight_device_set_brightness(struct backlight_device *bd,
 				bl_event = BACKLIGHT_ON;
 				blocking_notifier_call_chain(&backlight_notifier, BACKLIGHT_UPDATED, &bl_event);
 			}
+#endif
 			bd->props.brightness = brightness;
 			rc = backlight_update_status(bd);
 		}
@@ -309,6 +316,7 @@ static void bl_device_release(struct device *dev)
 	kfree(bd);
 }
 
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 static ssize_t brightness_clone_show(struct device *dev,
 		struct device_attribute *attr, char *buf)
 {
@@ -342,6 +350,7 @@ static ssize_t brightness_clone_store(struct device *dev,
 }
 
 static DEVICE_ATTR_RW(brightness_clone);
+#endif
 
 static struct attribute *bl_device_attrs[] = {
 	&dev_attr_bl_power.attr,
@@ -349,7 +358,9 @@ static struct attribute *bl_device_attrs[] = {
 	&dev_attr_actual_brightness.attr,
 	&dev_attr_max_brightness.attr,
 	&dev_attr_type.attr,
+#if defined(CONFIG_MACH_XIAOMI_SDM845)
 	&dev_attr_brightness_clone.attr,
+#endif
 	NULL,
 };
 ATTRIBUTE_GROUPS(bl_device);
@@ -398,6 +409,9 @@ static int bd_cdev_set_cur_brightness(struct thermal_cooling_device *cdev,
 {
 	struct backlight_device *bd = (struct backlight_device *)cdev->devdata;
 	int brightness_lvl;
+
+	if (state > bd->props.max_brightness)
+		return -EINVAL;
 
 	brightness_lvl = bd->props.max_brightness - state;
 	if (brightness_lvl == bd->thermal_brightness_limit)
@@ -697,6 +711,73 @@ struct backlight_device *of_find_backlight_by_node(struct device_node *node)
 }
 EXPORT_SYMBOL(of_find_backlight_by_node);
 #endif
+
+/**
+ * of_find_backlight - Get backlight device
+ * @dev: Device
+ *
+ * This function looks for a property named 'backlight' on the DT node
+ * connected to @dev and looks up the backlight device.
+ *
+ * Call backlight_put() to drop the reference on the backlight device.
+ *
+ * Returns:
+ * A pointer to the backlight device if found.
+ * Error pointer -EPROBE_DEFER if the DT property is set, but no backlight
+ * device is found.
+ * NULL if there's no backlight property.
+ */
+struct backlight_device *of_find_backlight(struct device *dev)
+{
+	struct backlight_device *bd = NULL;
+	struct device_node *np;
+
+	if (!dev)
+		return NULL;
+
+	if (IS_ENABLED(CONFIG_OF) && dev->of_node) {
+		np = of_parse_phandle(dev->of_node, "backlight", 0);
+		if (np) {
+			bd = of_find_backlight_by_node(np);
+			of_node_put(np);
+			if (!bd)
+				return ERR_PTR(-EPROBE_DEFER);
+		}
+	}
+
+	return bd;
+}
+EXPORT_SYMBOL(of_find_backlight);
+
+static void devm_backlight_release(void *data)
+{
+	backlight_put(data);
+}
+
+/**
+ * devm_of_find_backlight - Resource-managed of_find_backlight()
+ * @dev: Device
+ *
+ * Device managed version of of_find_backlight().
+ * The reference on the backlight device is automatically
+ * dropped on driver detach.
+ */
+struct backlight_device *devm_of_find_backlight(struct device *dev)
+{
+	struct backlight_device *bd;
+	int ret;
+
+	bd = of_find_backlight(dev);
+	if (IS_ERR_OR_NULL(bd))
+		return bd;
+	ret = devm_add_action(dev, devm_backlight_release, bd);
+	if (ret) {
+		backlight_put(bd);
+		return ERR_PTR(ret);
+	}
+	return bd;
+}
+EXPORT_SYMBOL(devm_of_find_backlight);
 
 static void __exit backlight_class_exit(void)
 {

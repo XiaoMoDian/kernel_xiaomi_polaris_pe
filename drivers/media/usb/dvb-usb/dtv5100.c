@@ -15,10 +15,6 @@
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
  * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
 #include "dtv5100.h"
@@ -67,6 +63,11 @@ static int dtv5100_i2c_msg(struct dvb_usb_device *d, u8 addr,
 		return -EINVAL;
 	}
 	index = (addr << 8) + wbuf[0];
+
+	if (rlen > sizeof(st->data)) {
+		warn("rlen = %x is too big!\n", rlen);
+		return -EINVAL;
+	}
 
 	memcpy(st->data, rbuf, rlen);
 	msleep(1); /* avoid I2C errors */
