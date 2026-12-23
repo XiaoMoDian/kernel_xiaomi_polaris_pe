@@ -21,6 +21,7 @@ enum {
 
 struct drm_notify_data {
 	void *data;
+	bool is_primary;
 };
 
 extern int drm_register_client(struct notifier_block *nb);

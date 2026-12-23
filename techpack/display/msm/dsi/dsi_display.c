@@ -1312,6 +1312,7 @@ int dsi_display_set_power(struct drm_connector *connector,
 	}
 
 	g_notify_data.data = &event;
+	g_notify_data.is_primary = true;
 	DSI_INFO("%s %d\n", __func__, event);
 #endif
 	switch (power_mode) {
