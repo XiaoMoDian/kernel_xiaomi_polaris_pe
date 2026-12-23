@@ -184,26 +184,14 @@
 	qcom,switch-freq-khz = <600>;
 };
 
-&red_led {
-	linux,name = "white";
-	qcom,start-idx = <1>;
-	qcom,idx-len = <18>;
-	qcom,duty-pcts = [00 01 02 03 04 05 06 07 08
-			08 07 06 05 04 03 02 01 00];
-	qcom,lut-flags = <3>;
-	qcom,pause-lo = <0>;
-	qcom,pause-hi = <0>;
-	qcom,ramp-step-ms = <142>;
-	qcom,use-blink;
-	status = "okay";
-};
+/* 4.19 pmi8998 RGB LED is qcom,tri-led: red/green/blue child nodes (no red_led/green_led/blue_led labels) */
+&pmi8998_rgb_led {
+	red {
+		label = "white";
+	};
 
-&green_led {
-	status = "disabled";
-};
-
-&blue_led {
-	status = "disabled";
+	/delete-node/ green;
+	/delete-node/ blue;
 };
 
 &sde_dp {
