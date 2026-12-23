@@ -229,9 +229,7 @@ source "drivers/esoc/Kconfig"
 
 source "drivers/sensors/Kconfig"
 
-source "drivers/gps/Kconfig"
 
-source "drivers/halls/Kconfig"
 
 source "drivers/gpu/msm/Kconfig"
 
