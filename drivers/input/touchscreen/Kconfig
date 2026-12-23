@@ -1304,7 +1304,6 @@ source "drivers/input/touchscreen/st/Kconfig"
 
 
 
-source "drivers/input/touchscreen/xiaomi/Kconfig"
 
 config TOUCHSCREEN_COMMON
 	bool "Common touchscreen interface to interact with userspace"
