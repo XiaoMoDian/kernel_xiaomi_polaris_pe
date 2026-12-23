@@ -129,7 +129,6 @@ config TOUCHSCREEN_ATMEL_MXT
 	  If unsure, say N.
 
 	  To compile this driver as a module, choose M here: the
-	  module will be called atmel_mxt_ts.
 
 config TOUCHSCREEN_ATMEL_MXT_T37
 	bool "Support T37 Diagnostic Data"
@@ -1177,7 +1176,6 @@ config TOUCHSCREEN_STMFTS
 	  STMFTS touchscreen.
 
 	  To compile this driver as a module, choose M here: the
-	  module will be called stmfts.
 
 config TOUCHSCREEN_STMPE
 	tristate "STMicroelectronics STMPE touchscreens"
@@ -1302,13 +1300,9 @@ config TOUCHSCREEN_ROHM_BU21023
 
 source "drivers/input/touchscreen/st/Kconfig"
 
-source "drivers/input/touchscreen/synaptics_dsx/Kconfig"
 
-source "drivers/input/touchscreen/synaptics_tcm/Kconfig"
 
-source "drivers/input/touchscreen/focaltech_touch/Kconfig"
 
-source "drivers/input/touchscreen/nt36xxx/Kconfig"
 
 source "drivers/input/touchscreen/xiaomi/Kconfig"
 
